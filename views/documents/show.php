@@ -47,6 +47,15 @@ $convertibleLabel = $docType->conversionLabel();
             </a>
         <?php endif; ?>
 
+        <button type="button" id="open-email-modal"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-medium text-brand-900 shadow-sm hover:shadow-md transition cursor-pointer">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+            </svg>
+            <span>Envoyer par email</span>
+        </button>
+
         <a href="<?= e($whatsappUrl) ?>" target="_blank" rel="noopener noreferrer"
            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-900 shadow-sm hover:bg-emerald-100 hover:shadow-md transition">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -85,3 +94,74 @@ $convertibleLabel = $docType->conversionLabel();
         class="w-full h-[840px] bg-white border-0"
     ></iframe>
 </div>
+
+<!-- Modale d'envoi par email avec PDF en pièce jointe -->
+<div id="email-modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs"></div>
+<div id="email-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="text-lg font-semibold text-slate-900">Envoyer le document par email</h3>
+                <p class="text-xs text-slate-500">Pièce jointe automatique : <strong><?= e($pdfFilename ?? 'document.pdf') ?></strong></p>
+            </div>
+            <button type="button" id="close-email-modal" aria-label="Fermer" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <form method="POST" action="/documents/<?= e($document['uuid']) ?>/email" class="space-y-4">
+            <?= csrf_field() ?>
+
+            <div>
+                <label for="to_email" class="block text-sm font-medium text-slate-700 mb-1">Email du destinataire *</label>
+                <input type="email" id="to_email" name="to_email" value="<?= e($recipientEmail ?? '') ?>" required
+                       placeholder="ex. client@entreprise.com"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="email_subject" class="block text-sm font-medium text-slate-700 mb-1">Objet *</label>
+                <input type="text" id="email_subject" name="subject" value="<?= e($defaultEmailSubject ?? '') ?>" required
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="email_message" class="block text-sm font-medium text-slate-700 mb-1">Message *</label>
+                <textarea id="email_message" name="message" rows="5" required
+                          class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none"><?= e($defaultEmailMessage ?? '') ?></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" id="cancel-email-modal" class="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    Annuler
+                </button>
+                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-5 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 hover:shadow-md transition cursor-pointer">
+                    <span>Envoyer le PDF</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const openBtn = document.getElementById('open-email-modal');
+        const closeBtn = document.getElementById('close-email-modal');
+        const cancelBtn = document.getElementById('cancel-email-modal');
+        const modal = document.getElementById('email-modal');
+        const backdrop = document.getElementById('email-modal-backdrop');
+        if (!openBtn || !modal || !backdrop) return;
+
+        const setOpen = (open) => {
+            modal.classList.toggle('hidden', !open);
+            backdrop.classList.toggle('hidden', !open);
+        };
+
+        openBtn.addEventListener('click', () => setOpen(true));
+        closeBtn?.addEventListener('click', () => setOpen(false));
+        cancelBtn?.addEventListener('click', () => setOpen(false));
+        backdrop.addEventListener('click', () => setOpen(false));
+    })();
+</script>

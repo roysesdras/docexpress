@@ -74,6 +74,7 @@ return static function (Router $router): void {
     $router->get('/documents/{uuid}', [ExportController::class, 'show']);
     $router->get('/documents/{uuid}/pdf', [ExportController::class, 'pdf']);
     $router->get('/documents/{uuid}/word', [ExportController::class, 'word']);
+    $router->post('/documents/{uuid}/email', [ExportController::class, 'sendEmail']);
     $router->get('/documents/{uuid}/edit', [DocumentController::class, 'edit']);
     $router->post('/documents/{uuid}', [DocumentController::class, 'update']);
     $router->post('/documents/{uuid}/finalize', [DocumentController::class, 'finalize']);
