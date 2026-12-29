@@ -98,6 +98,39 @@ final class CalculationService
         return number_format($num, $decimals, ',', ' ') . ' ' . strtoupper($currency);
     }
 
+    public static function amountInWords(float|string $amount, string $currency = 'XOF'): string
+    {
+        $code = strtoupper(trim($currency));
+        $noCents = in_array($code, ['XOF', 'XAF'], true);
+        $value = round((float) $amount, $noCents ? 0 : 2);
+        $intPart = (int) floor($value);
+        $decPart = $noCents ? 0 : (int) round(($value - $intPart) * 100);
+
+        $formatter = new \NumberFormatter('fr', \NumberFormatter::SPELLOUT);
+        $intWords = (string) $formatter->format($intPart);
+
+        [$unitSingular, $unitPlural, $subSingular, $subPlural] = match ($code) {
+            'XOF', 'XAF' => ['franc CFA', 'francs CFA', 'centime', 'centimes'],
+            'EUR' => ['euro', 'euros', 'centime', 'centimes'],
+            'USD' => ['dollar américain', 'dollars américains', 'cent', 'cents'],
+            'CAD' => ['dollar canadien', 'dollars canadiens', 'cent', 'cents'],
+            'MAD' => ['dirham', 'dirhams', 'centime', 'centimes'],
+            'GBP' => ['livre sterling', 'livres sterling', 'penny', 'pence'],
+            default => [$code, $code, 'centime', 'centimes'],
+        };
+
+        $unit = $intPart <= 1 ? $unitSingular : $unitPlural;
+        $phrase = $intWords . ' ' . $unit;
+
+        if ($decPart > 0) {
+            $decWords = (string) $formatter->format($decPart);
+            $sub = $decPart === 1 ? $subSingular : $subPlural;
+            $phrase .= ' et ' . $decWords . ' ' . $sub;
+        }
+
+        return mb_strtoupper(mb_substr($phrase, 0, 1)) . mb_substr($phrase, 1);
+    }
+
     private function round2(string $value): string
     {
         return number_format((float) $value, 2, '.', '');

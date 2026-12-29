@@ -332,6 +332,20 @@ $formatDate = static function (?string $date): string {
         </div>
     </div>
 
+    <!-- Montant arrêté en toutes lettres -->
+    <?php
+    $amountWords = CalculationService::amountInWords($document['total_ttc'], $currency);
+    $wordsIntro = match ((string) ($document['doc_type'] ?? 'quote')) {
+        'invoice' => 'Arrêtée la présente facture à la somme de :',
+        'receipt' => 'Reçu la somme de :',
+        'purchase_order' => 'Arrêté le présent bon de commande à la somme de :',
+        default => 'Arrêté le présent devis à la somme de :',
+    };
+    ?>
+    <div style="margin-top:14px; padding:9px 13px; background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:9pt; color:#334155;">
+        <?= e($wordsIntro) ?> <strong style="color:#0f172a;"><?= e($amountWords) ?> TTC.</strong>
+    </div>
+
     <?php if (!empty($payload['payment_terms']) || !empty($payload['notes'])): ?>
         <div class="notes-box">
             <?php if (!empty($payload['payment_terms'])): ?>
