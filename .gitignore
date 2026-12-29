@@ -1,0 +1,13 @@
+.env
+/vendor/
+/public/assets/css/app.css
+/storage/logos/*
+!/storage/logos/.gitkeep
+/storage/exports/*
+!/storage/exports/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

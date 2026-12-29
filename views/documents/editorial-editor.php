@@ -1,0 +1,210 @@
+<?php
+$isEdit = $document !== null;
+$payload = $document['payload'] ?? [];
+$selectedProfileId = $document['business_profile_id'] ?? ($defaultProfile['id'] ?? null);
+$isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
+?>
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+        <h2 class="text-3xl text-slate-900"><?= e($docType->label()) ?></h2>
+        <p class="text-sm text-slate-500">Renseignez les éléments clés, générez ou ajustez le texte, puis exportez en PDF ou Word.</p>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+        <?php if ($isEdit): ?>
+            <a href="/documents/<?= e($document['uuid']) ?>" class="rounded-xl bg-white px-4 py-2 text-xs font-medium text-slate-700 shadow-sm hover:shadow transition">
+                Aperçu
+            </a>
+        <?php endif; ?>
+        <a href="/documents" class="text-xs font-medium text-slate-600 hover:text-slate-900">Retour aux documents</a>
+    </div>
+</div>
+
+<form id="editorial-doc-form" method="POST" action="<?= e($action) ?>" class="space-y-6">
+    <?= csrf_field() ?>
+    <input type="hidden" name="doc_type" value="<?= e($docType->type()) ?>">
+    <input type="hidden" id="submit-action-input" name="submit_action" value="draft">
+    <input type="hidden" id="ai-used-input" name="ai_used" value="<?= !empty($document['ai_used']) ? '1' : '0' ?>">
+
+    <!-- En-tête du document -->
+    <div class="bg-white rounded-2xl p-6 shadow-xs">
+        <h3 class="text-base font-semibold text-slate-900 mb-4">Informations générales</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sm:col-span-2">
+                <label for="title" class="block text-sm font-medium text-slate-700 mb-1">Objet du document *</label>
+                <input type="text" id="title" name="title"
+                       value="<?= e($document['title'] ?? '') ?>" required
+                       placeholder="<?= $isMeeting ? 'ex. Réunion trimestrielle du bureau' : 'ex. Demande de stage en développement web' ?>"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="business_profile_id" class="block text-sm font-medium text-slate-700 mb-1">Profil émetteur *</label>
+                <select id="business_profile_id" name="business_profile_id" required
+                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none">
+                    <?php foreach ($profiles as $p): ?>
+                        <option value="<?= (int) $p['id'] ?>" <?= (string) $selectedProfileId === (string) $p['id'] ? 'selected' : '' ?>>
+                            <?= e($p['profile_name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div>
+                <label for="issued_at" class="block text-sm font-medium text-slate-700 mb-1">Date</label>
+                <input type="date" id="issued_at" name="issued_at" value="<?= e($document['issued_at'] ?? date('Y-m-d')) ?>"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="location" class="block text-sm font-medium text-slate-700 mb-1">Lieu / Ville</label>
+                <input type="text" id="location" name="location" value="<?= e($payload['location'] ?? ($defaultProfile['city'] ?? '')) ?>"
+                       placeholder="ex. Cotonou"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="recipient_name" class="block text-sm font-medium text-slate-700 mb-1">
+                    <?= $isMeeting ? 'Organisation ou instance' : 'Nom du destinataire' ?>
+                </label>
+                <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>"
+                       placeholder="<?= $isMeeting ? 'ex. Conseil d\'administration' : 'ex. Direction des ressources humaines' ?>"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="recipient_role" class="block text-sm font-medium text-slate-700 mb-1">Service ou fonction</label>
+                <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
+                       placeholder="ex. Responsable recrutement"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <div>
+                <label for="recipient_address" class="block text-sm font-medium text-slate-700 mb-1">Adresse destinataire</label>
+                <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
+                       placeholder="Optionnel"
+                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+            </div>
+
+            <?php if ($isMeeting): ?>
+                <div class="sm:col-span-2 lg:col-span-4">
+                    <label for="participants" class="block text-sm font-medium text-slate-700 mb-1">Participants présents</label>
+                    <input type="text" id="participants" name="participants" value="<?= e($payload['participants'] ?? '') ?>"
+                           placeholder="ex. Awa Koné (Présidente), Marc D. (Secrétaire), Youssef B. (Trésorier)"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Assistance rédactionnelle guidée -->
+    <div class="bg-white rounded-2xl p-6 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h3 class="text-base font-semibold text-slate-900">Points clés et rédaction</h3>
+                <p class="text-xs text-slate-500">Indiquez les informations principales, puis générez une première version éditable.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="tone" name="tone" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 outline-none">
+                    <?php $tone = (string) ($payload['tone'] ?? 'Formel et professionnel'); ?>
+                    <?php foreach (['Formel et professionnel', 'Direct et concis', 'Commercial et convaincant', 'Institutionnel'] as $t): ?>
+                        <option value="<?= e($t) ?>" <?= $tone === $t ? 'selected' : '' ?>><?= e($t) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="button" id="btn-ai-draft"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-brand-700 hover:shadow-md transition cursor-pointer">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                    </svg>
+                    <span>Générer le texte</span>
+                </button>
+            </div>
+        </div>
+
+        <div>
+            <label for="key_points" class="block text-sm font-medium text-slate-700 mb-1">Points clés à inclure</label>
+            <textarea id="key_points" name="key_points" rows="3"
+                      placeholder="<?= $isMeeting ? 'Listez l\'ordre du jour, les décisions prises et les prochaines actions...' : 'Précisez votre contexte, vos objectifs, vos dates ou vos atouts...' ?>"
+                      class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none"><?= e($payload['key_points'] ?? '') ?></textarea>
+        </div>
+
+        <p id="ai-notice" class="hidden text-xs text-brand-700 bg-brand-50 rounded-lg px-3 py-2"></p>
+
+        <div>
+            <label for="body" class="block text-sm font-medium text-slate-700 mb-1">Contenu du document *</label>
+            <textarea id="body" name="body" rows="12" required
+                      placeholder="Rédigez directement votre texte ici ou cliquez sur « Générer le texte » pour obtenir une base prête à ajuster..."
+                      class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 leading-relaxed placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none"><?= e($payload['body'] ?? '') ?></textarea>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-end gap-3">
+        <a href="/documents" class="rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:shadow transition">
+            Annuler
+        </a>
+        <button type="submit" id="btn-save-draft"
+                class="rounded-xl bg-white px-5 py-2.5 text-sm font-medium text-brand-900 shadow-sm hover:shadow-md transition cursor-pointer">
+            Enregistrer en brouillon
+        </button>
+        <button type="submit" id="btn-finalize"
+                class="rounded-xl bg-brand-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700 hover:shadow-md transition cursor-pointer">
+            Finaliser et numéroter
+        </button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        const form = document.getElementById('editorial-doc-form');
+        const btnAi = document.getElementById('btn-ai-draft');
+        const bodyEl = document.getElementById('body');
+        const noticeEl = document.getElementById('ai-notice');
+        const aiUsedEl = document.getElementById('ai-used-input');
+        const submitAction = document.getElementById('submit-action-input');
+
+        document.getElementById('btn-save-draft')?.addEventListener('click', () => {
+            if (submitAction) submitAction.value = 'draft';
+        });
+        document.getElementById('btn-finalize')?.addEventListener('click', () => {
+            if (submitAction) submitAction.value = 'finalize';
+        });
+
+        if (btnAi && form && bodyEl) {
+            btnAi.addEventListener('click', async () => {
+                btnAi.disabled = true;
+                btnAi.classList.add('opacity-60');
+                const originalText = btnAi.innerHTML;
+                btnAi.textContent = 'Rédaction en cours...';
+
+                try {
+                    const fd = new FormData(form);
+                    const resp = await fetch('/documents/ai-draft', {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                        body: fd,
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data.ok) {
+                        bodyEl.value = data.body || '';
+                        if (data.used_ai && aiUsedEl) aiUsedEl.value = '1';
+                        if (noticeEl) {
+                            noticeEl.textContent = data.notice || 'Texte généré. Vous pouvez le relire et le modifier librement avant export.';
+                            noticeEl.classList.remove('hidden');
+                        }
+                    } else if (noticeEl) {
+                        noticeEl.textContent = data.error || 'Impossible de générer le texte pour le moment.';
+                        noticeEl.classList.remove('hidden');
+                    }
+                } catch (e) {
+                    if (noticeEl) {
+                        noticeEl.textContent = 'Erreur réseau lors de la génération.';
+                        noticeEl.classList.remove('hidden');
+                    }
+                } finally {
+                    btnAi.disabled = false;
+                    btnAi.classList.remove('opacity-60');
+                    btnAi.innerHTML = originalText;
+                }
+            });
+        }
+    })();
+</script>
