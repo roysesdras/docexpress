@@ -54,10 +54,11 @@
                 <p>&copy; <?= date('Y') ?> <?= e(config('app.name', 'DocExpress')) ?>. Tous droits réservés.</p>
                 <a href="/health" class="md:hidden text-emerald-100/90 hover:text-white transition">Statut</a>
             </div>
-            <nav class="w-full md:w-auto flex items-center justify-between md:justify-end md:gap-6 text-emerald-100/90">
+            <nav class="w-full md:w-auto flex flex-wrap items-center justify-between md:justify-end gap-y-1.5 md:gap-6 text-emerald-100/90">
                 <a href="/mentions-legales" class="hover:text-white transition">Mentions légales</a>
                 <a href="/politique-de-confidentialite" class="hover:text-white transition">Confidentialité</a>
-                <a href="/conditions-d-utilisation" class="hover:text-white transition">Conditions d'utilisation</a>
+                <a href="/conditions-d-utilisation" class="hover:text-white transition">CGU</a>
+                <a href="/politique-de-remboursement" class="hover:text-white transition">Remboursement</a>
                 <a href="/health" class="hidden md:inline hover:text-white transition">Statut du service</a>
             </nav>
         </div>

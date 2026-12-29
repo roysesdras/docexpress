@@ -22,6 +22,7 @@ return static function (Router $router): void {
     $router->get('/mentions-legales', [HomeController::class, 'legalNotice']);
     $router->get('/politique-de-confidentialite', [HomeController::class, 'privacyPolicy']);
     $router->get('/conditions-d-utilisation', [HomeController::class, 'terms']);
+    $router->get('/politique-de-remboursement', [HomeController::class, 'refundPolicy']);
     $router->get('/offres', [PricingController::class, 'index']);
 
     // Authentification

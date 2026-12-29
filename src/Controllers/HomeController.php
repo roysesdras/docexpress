@@ -85,6 +85,33 @@ final class HomeController
                     'title' => 'Disponibilité et quotas',
                     'body' => 'L\'accès aux fonctionnalités et aux quotas mensuels dépend de l\'offre associée au compte utilisateur.',
                 ],
+                [
+                    'title' => 'Politique de remboursement',
+                    'body' => 'Vous disposez d\'un délai de 14 jours calendaires suivant votre paiement pour demander un remboursement intégral si le service ne répond pas à vos attentes ou en cas d\'erreur de facturation. Toute demande s\'effectue par email à support@digiroys.app en précisant l\'adresse email du compte et la référence de transaction.',
+                ],
+            ],
+        ], 'public'));
+    }
+
+    public function refundPolicy(Request $request): Response
+    {
+        return Response::html(View::render('legal/page', [
+            'title' => 'Politique de remboursement | DocExpress',
+            'heading' => 'Politique de remboursement',
+            'updatedAt' => 'Décembre 2026',
+            'sections' => [
+                [
+                    'title' => 'Délai de remboursement (14 jours)',
+                    'body' => 'Conformément aux bonnes pratiques SaaS et aux conditions de nos prestataires de paiement (FedaPay et Paddle), tout abonnement ou pass payant acheté sur DocExpress peut faire l\'objet d\'une demande de remboursement intégral dans les 14 jours calendaires suivant la date d\'achat.',
+                ],
+                [
+                    'title' => 'Comment demander un remboursement',
+                    'body' => 'Envoyez simplement un email à support@digiroys.app en indiquant l\'adresse email associée à votre compte DocExpress ainsi que la référence de votre paiement. Votre demande est traitée sous 3 à 5 jours ouvrés.',
+                ],
+                [
+                    'title' => 'Mode de remboursement et résiliation',
+                    'body' => 'Le remboursement est effectué sur le moyen de paiement d\'origine (carte bancaire ou Mobile Money). En cas d\'annulation, votre compte repasse automatiquement sur l\'offre Gratuit sans suppression de vos documents existants.',
+                ],
             ],
         ], 'public'));
     }
