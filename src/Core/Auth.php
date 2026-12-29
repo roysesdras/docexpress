@@ -73,4 +73,33 @@ final class Auth
 
         return null;
     }
+
+    public static function isAdmin(): bool
+    {
+        $user = self::user();
+        if ($user === null) {
+            return false;
+        }
+
+        $admins = config('app.admin_emails', []);
+        if (!is_array($admins) || $admins === []) {
+            return false;
+        }
+
+        return in_array(mb_strtolower((string) ($user['email'] ?? '')), $admins, true);
+    }
+
+    public static function requireAdmin(): ?Response
+    {
+        if ($redirect = self::requireAuth()) {
+            return $redirect;
+        }
+
+        if (!self::isAdmin()) {
+            Session::flash('error', 'Accès réservé à l\'administration.');
+            return Response::redirect('/dashboard');
+        }
+
+        return null;
+    }
 }

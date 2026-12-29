@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\BillingController;
 use App\Controllers\CatalogController;
@@ -92,4 +93,9 @@ return static function (Router $router): void {
     $router->get('/billing/callback', [BillingController::class, 'callback']);
     $router->post('/webhooks/fedapay', [BillingController::class, 'webhook']);
     $router->post('/webhooks/paddle', [BillingController::class, 'paddleWebhook']);
+
+    // Administration (réservé aux emails ADMIN_EMAILS)
+    $router->get('/admin', [AdminController::class, 'index']);
+    $router->post('/admin/users/{id}/plan', [AdminController::class, 'updateUserPlan']);
+    $router->post('/admin/users/{id}/toggle', [AdminController::class, 'toggleUser']);
 };
