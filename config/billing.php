@@ -11,6 +11,7 @@ return [
         'currency' => 'XOF',
     ],
     'paddle' => [
+        'enabled' => filter_var($_ENV['PADDLE_ENABLED'] ?? false, FILTER_VALIDATE_BOOLEAN),
         'env' => strtolower((string) ($_ENV['PADDLE_ENV'] ?? 'live')),
         'client_token' => trim((string) ($_ENV['PADDLE_CLIENT_TOKEN'] ?? '')),
         'api_key' => trim((string) ($_ENV['PADDLE_API_KEY'] ?? '')),

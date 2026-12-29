@@ -27,6 +27,10 @@ final class PaddleService
 
     public function isConfigured(): bool
     {
+        if (!((bool) config('billing.paddle.enabled', false))) {
+            return false;
+        }
+
         if ($this->clientToken() === '') {
             return false;
         }

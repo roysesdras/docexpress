@@ -7,7 +7,9 @@ $isPublic = $authUser === null;
         <div>
             <h1 class="text-4xl sm:text-5xl text-slate-900">Offres et tarifs</h1>
             <p class="mt-2 text-sm sm:text-base text-slate-600 max-w-2xl">
-                Paiement sécurisé via FedaPay par Mobile Money (MTN, Moov, Celtiis) ou carte bancaire (Visa, Mastercard).
+                <?= !empty($paddleConfigured)
+                    ? 'Paiement sécurisé par Mobile Money (MTN, Moov, Celtiis via FedaPay) ou carte bancaire internationale (Visa, Mastercard via Paddle).'
+                    : 'Paiement sécurisé via FedaPay par Mobile Money (MTN, Moov, Celtiis).' ?>
             </p>
         </div>
 
@@ -165,7 +167,13 @@ $isPublic = $authUser === null;
             <svg class="h-5 w-5 text-brand-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            <span>Paiement sécurisé : <strong>Mobile Money</strong> (MTN, Moov, Celtiis via FedaPay) et <strong>cartes internationales</strong> (Visa, Mastercard, Apple Pay via Paddle). Activation immédiate.</span>
+            <span>
+                <?php if (!empty($paddleConfigured)): ?>
+                    Paiement sécurisé : <strong>Mobile Money</strong> (MTN, Moov, Celtiis via FedaPay) et <strong>cartes internationales</strong> (Visa, Mastercard, Apple Pay via Paddle). Activation immédiate.
+                <?php else: ?>
+                    Paiement sécurisé par <strong>Mobile Money</strong> (MTN, Moov, Celtiis via FedaPay). Activation immédiate.
+                <?php endif; ?>
+            </span>
         </div>
         <?php if (!empty($fedapayEnv) && $fedapayEnv === 'sandbox'): ?>
             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 shrink-0">Mode test (Sandbox)</span>
