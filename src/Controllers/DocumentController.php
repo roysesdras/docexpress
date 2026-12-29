@@ -142,6 +142,14 @@ final class DocumentController
             return Response::redirect('/offres');
         }
 
+        if ($docType->hasItems() && $this->clients->findAllByUser($userId) === []) {
+            if ($request->isAjax()) {
+                return Response::json(['error' => 'Veuillez ajouter d\'abord un client avant de créer ce document.'], 422);
+            }
+            Session::flash('warning', 'Veuillez ajouter d\'abord un client avant de créer ce document.');
+            return Response::redirect('/clients/create');
+        }
+
         $built = $this->buildDocumentPayload($request, $userId, $docType);
         $created = $this->documents->createWithItems($userId, $built['doc'], $built['items']);
         $this->usage->log($userId, $created['id'], 'doc_created');

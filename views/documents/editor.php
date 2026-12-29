@@ -18,6 +18,7 @@ if ($items === []) {
 }
 $manualClient = is_array($payload['client_manual'] ?? null) ? $payload['client_manual'] : [];
 $currencies = ['XOF', 'XAF', 'EUR', 'USD', 'MAD', 'CAD', 'GBP'];
+$hasClients = !empty($clients);
 ?>
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
@@ -37,10 +38,36 @@ $currencies = ['XOF', 'XAF', 'EUR', 'USD', 'MAD', 'CAD', 'GBP'];
     </div>
 </div>
 
+<?php if (!$hasClients): ?>
+    <div class="mb-6 rounded-2xl bg-amber-50 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 shrink-0">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>
+                </svg>
+            </span>
+            <div class="text-sm text-amber-950">
+                <p class="font-semibold">Veuillez ajouter d'abord un client</p>
+                <p class="text-xs text-amber-800 mt-0.5">
+                    Enregistrez au moins un client dans votre carnet avant de créer un <?= e(mb_strtolower($docType->shortLabel())) ?>.
+                </p>
+            </div>
+        </div>
+        <a href="/clients/create" class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-900 px-5 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-brand-700 hover:shadow-md transition shrink-0">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Ajouter un client</span>
+        </a>
+    </div>
+<?php endif; ?>
+
 <form id="commercial-doc-form" method="POST" action="<?= e($action) ?>" class="space-y-6" data-csrf="<?= e(csrf_token()) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="doc_type" value="<?= e($docType->type()) ?>">
     <input type="hidden" id="submit-action-input" name="submit_action" value="draft">
+    <fieldset <?= !$hasClients ? 'disabled' : '' ?> class="space-y-6 <?= !$hasClients ? 'opacity-50 pointer-events-none select-none' : '' ?>">
 
     <!-- Informations générales & émetteur -->
     <div class="bg-white rounded-xl border border-slate-200 p-6">
@@ -305,6 +332,9 @@ $currencies = ['XOF', 'XAF', 'EUR', 'USD', 'MAD', 'CAD', 'GBP'];
             Finaliser et numéroter
         </button>
     </div>
+    </fieldset>
 </form>
 
+<?php if ($hasClients): ?>
 <script src="<?= e(asset('js/commercial-editor.js')) ?>"></script>
+<?php endif; ?>
