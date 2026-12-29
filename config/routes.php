@@ -14,6 +14,7 @@ use App\Controllers\HomeController;
 use App\Controllers\PricingController;
 use App\Controllers\ProfileController;
 use App\Controllers\SettingsController;
+use App\Controllers\TemplateController;
 use App\Core\Router;
 
 return static function (Router $router): void {
@@ -81,7 +82,12 @@ return static function (Router $router): void {
     $router->post('/documents/{uuid}/finalize', [DocumentController::class, 'finalize']);
     $router->post('/documents/{uuid}/duplicate', [DocumentController::class, 'duplicate']);
     $router->post('/documents/{uuid}/convert', [DocumentController::class, 'convert']);
+    $router->post('/documents/{uuid}/save-template', [TemplateController::class, 'saveFromDocument']);
     $router->post('/documents/{uuid}/delete', [DocumentController::class, 'delete']);
+
+    // Modèles personnels sauvegardés
+    $router->get('/templates', [TemplateController::class, 'index']);
+    $router->post('/templates/{id}/delete', [TemplateController::class, 'delete']);
 
     // Paramètres du compte & facturation FedaPay
     $router->get('/settings', [SettingsController::class, 'index']);

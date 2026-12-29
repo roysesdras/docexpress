@@ -79,6 +79,17 @@ $convertibleLabel = $docType->conversionLabel();
                 Dupliquer
             </button>
         </form>
+
+        <?php if ((int) ($authUser['allow_custom_templates'] ?? 0) === 1): ?>
+            <form method="POST" action="/documents/<?= e($document['uuid']) ?>/save-template"
+                  onsubmit="const n = prompt('Nom du modèle personnel :', <?= e(json_encode((string) $document['title'])) ?>); if (!n) return false; this.querySelector('[name=template_name]').value = n; return true;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="template_name" value="">
+                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-medium text-brand-900 shadow-sm hover:shadow-md transition cursor-pointer">
+                    Enregistrer comme modèle
+                </button>
+            </form>
+        <?php endif; ?>
     </div>
 </div>
 

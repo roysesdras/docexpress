@@ -16,6 +16,7 @@ use App\Repositories\BusinessProfileRepository;
 use App\Repositories\CatalogItemRepository;
 use App\Repositories\ClientRepository;
 use App\Repositories\DocumentRepository;
+use App\Repositories\SavedTemplateRepository;
 use App\Repositories\UsageLogRepository;
 use App\Services\AI\DocumentWriterService;
 use App\Services\Commercial\CalculationService;
@@ -34,7 +35,8 @@ final class DocumentController
         private readonly NumberingService $numbering = new NumberingService(),
         private readonly DocumentRegistry $registry = new DocumentRegistry(),
         private readonly DocumentWriterService $writer = new DocumentWriterService(),
-        private readonly QuotaService $quota = new QuotaService()
+        private readonly QuotaService $quota = new QuotaService(),
+        private readonly SavedTemplateRepository $savedTemplates = new SavedTemplateRepository()
     ) {
     }
 
@@ -93,12 +95,34 @@ final class DocumentController
         $defaultProfile = $profiles[0];
         $viewName = $docType->hasItems() ? 'documents/editor' : 'documents/editorial-editor';
 
+        // Pré-remplissage depuis un modèle personnel sauvegardé (?tpl=ID)
+        $prefillDoc = null;
+        $tplIdRaw = (string) $request->query('tpl', '');
+        if (ctype_digit($tplIdRaw) && (int) $tplIdRaw > 0 && (int) ($user['allow_custom_templates'] ?? 0) === 1) {
+            $tpl = $this->savedTemplates->findByIdAndUser((int) $tplIdRaw, $userId);
+            if ($tpl !== null && $tpl['doc_type'] === $docType->type()) {
+                $dp = $tpl['default_payload'];
+                $prefillDoc = [
+                    'uuid' => null,
+                    'title' => $dp['title'] ?? $docType->label(),
+                    'currency' => $dp['currency'] ?? ($defaultProfile['default_currency'] ?? 'XOF'),
+                    'business_profile_id' => $dp['business_profile_id'] ?? $defaultProfile['id'],
+                    'client_id' => null,
+                    'issued_at' => date('Y-m-d'),
+                    'due_at' => date('Y-m-d', strtotime('+30 days')),
+                    'payload' => is_array($dp['payload'] ?? null) ? $dp['payload'] : [],
+                    'items' => is_array($dp['items'] ?? null) ? $dp['items'] : [],
+                    'ai_used' => 0,
+                ];
+            }
+        }
+
         return Response::html(View::render($viewName, [
             'title' => 'Nouveau ' . mb_strtolower($docType->shortLabel()) . ' | DocExpress',
             'pageTitle' => 'Créer : ' . $docType->label(),
             'authUser' => $user,
             'docType' => $docType,
-            'document' => null,
+            'document' => $prefillDoc,
             'profiles' => $profiles,
             'defaultProfile' => $defaultProfile,
             'clients' => $this->clients->findAllByUser($userId),

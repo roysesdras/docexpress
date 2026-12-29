@@ -1,5 +1,5 @@
 <?php
-$isEdit = $document !== null;
+$isEdit = $document !== null && !empty($document['uuid']);
 $payload = $document['payload'] ?? [];
 $selectedProfileId = $document['business_profile_id'] ?? ($defaultProfile['id'] ?? null);
 $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
