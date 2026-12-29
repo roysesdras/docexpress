@@ -10,12 +10,14 @@ use App\Core\Response;
 use App\Core\View;
 use App\Repositories\PlanRepository;
 use App\Services\Billing\FedaPayService;
+use App\Services\Billing\PaddleService;
 
 final class PricingController
 {
     public function __construct(
         private readonly PlanRepository $plans = new PlanRepository(),
-        private readonly FedaPayService $fedapay = new FedaPayService()
+        private readonly FedaPayService $fedapay = new FedaPayService(),
+        private readonly PaddleService $paddle = new PaddleService()
     ) {
     }
 
@@ -31,6 +33,10 @@ final class PricingController
             'plans' => $this->plans->findAll(),
             'fedapayConfigured' => $this->fedapay->isConfigured(),
             'fedapayEnv' => $this->fedapay->environment(),
+            'paddleConfigured' => $this->paddle->isConfigured(),
+            'paddleEnv' => $this->paddle->environment(),
+            'paddleClientToken' => $this->paddle->clientToken(),
+            'paddlePrices' => $this->paddle->priceIds(),
         ], $layout));
     }
 }

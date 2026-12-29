@@ -12,6 +12,7 @@ use App\Repositories\PaymentRepository;
 use App\Repositories\PlanRepository;
 use App\Repositories\UserRepository;
 use App\Services\Billing\FedaPayService;
+use App\Services\Billing\PaddleService;
 use App\Services\Commercial\CalculationService;
 use App\Services\Mail\MailerService;
 use Throwable;
@@ -20,6 +21,7 @@ final class BillingController
 {
     public function __construct(
         private readonly FedaPayService $fedapay = new FedaPayService(),
+        private readonly PaddleService $paddle = new PaddleService(),
         private readonly PlanRepository $plans = new PlanRepository(),
         private readonly PaymentRepository $payments = new PaymentRepository(),
         private readonly UserRepository $users = new UserRepository(),
@@ -165,6 +167,95 @@ final class BillingController
         } catch (Throwable $e) {
             error_log('[BillingController::webhook] ' . $e->getMessage());
             return Response::json(['error' => 'Erreur vérification API FedaPay.'], 500);
+        }
+
+        return Response::json(['ok' => true], 200);
+    }
+
+    public function paddleWebhook(Request $request): Response
+    {
+        $rawBody = (string) file_get_contents('php://input');
+        $signature = $request->header('paddle-signature');
+
+        if (!$this->paddle->verifyWebhookSignature($rawBody, $signature)) {
+            return Response::json(['error' => 'Signature Paddle invalide.'], 401);
+        }
+
+        $event = json_decode($rawBody, true);
+        if (!is_array($event)) {
+            return Response::json(['error' => 'Payload JSON invalide.'], 400);
+        }
+
+        $eventType = (string) ($event['event_type'] ?? '');
+        if (!in_array($eventType, ['transaction.completed', 'transaction.paid'], true)) {
+            return Response::json(['ok' => true, 'ignored' => $eventType], 200);
+        }
+
+        $data = is_array($event['data'] ?? null) ? $event['data'] : [];
+        $txId = (string) ($data['id'] ?? '');
+        if ($txId === '') {
+            return Response::json(['ok' => true, 'ignored' => 'missing_id'], 200);
+        }
+
+        $customData = is_array($data['custom_data'] ?? null) ? $data['custom_data'] : [];
+        $userId = isset($customData['user_id']) && ctype_digit((string) $customData['user_id'])
+            ? (int) $customData['user_id']
+            : 0;
+
+        $planCode = strtolower(trim((string) ($customData['plan_code'] ?? '')));
+        $cycle = strtolower(trim((string) ($customData['billing_cycle'] ?? '')));
+
+        // Fallback via le price_id du premier item Paddle
+        $firstItem = $data['items'][0] ?? [];
+        $priceId = (string) ($firstItem['price']['id'] ?? '');
+        if (($planCode === '' || $cycle === '') && $priceId !== '') {
+            $resolved = $this->paddle->resolvePlanFromPriceId($priceId);
+            if ($resolved !== null) {
+                $planCode = $planCode !== '' ? $planCode : $resolved['plan_code'];
+                $cycle = $cycle !== '' ? $cycle : $resolved['billing_cycle'];
+            }
+        }
+
+        if (!in_array($cycle, ['monthly', 'yearly'], true)) {
+            $cycle = 'monthly';
+        }
+
+        $plan = $planCode !== '' ? $this->plans->findByCode($planCode) : null;
+        if ($userId <= 0 || $plan === null) {
+            error_log("[BillingController::paddleWebhook] Données incomplètes tx={$txId} user={$userId} plan={$planCode}");
+            return Response::json(['ok' => true, 'ignored' => 'unresolved_user_or_plan'], 200);
+        }
+
+        // Paddle transmet les montants en plus petite unité (cents) dans details.totals.grand_total
+        $totalCents = (int) ($data['details']['totals']['grand_total'] ?? $data['details']['totals']['total'] ?? 0);
+        $currency = strtoupper((string) ($data['currency_code'] ?? 'USD'));
+        $amount = $totalCents > 0 ? ($totalCents / 100.0) : (float) ($cycle === 'yearly' ? $plan['price_yearly'] : $plan['price_monthly']);
+
+        $isNewApproval = $this->payments->upsertApprovedFromWebhook(
+            $userId,
+            (int) $plan['id'],
+            'paddle',
+            $txId,
+            $cycle,
+            $amount,
+            $currency,
+            $rawBody
+        );
+
+        if ($isNewApproval) {
+            $expiresAt = $this->users->activatePlan($userId, (int) $plan['id'], $cycle);
+            $user = $this->users->findByIdWithPlan($userId);
+            if ($user !== null) {
+                $expiresFormatted = date('d/m/Y', strtotime($expiresAt) ?: time());
+                $amountFormatted = CalculationService::formatMoney($amount, $currency);
+                $this->mailer->sendPaymentConfirmation(
+                    (string) $user['email'],
+                    (string) $user['full_name'],
+                    (string) $user['plan_name'],
+                    $amountFormatted,
+                    $expiresFormatted
+                );
+            }
         }
 
         return Response::json(['ok' => true], 200);

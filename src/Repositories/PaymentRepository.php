@@ -131,6 +131,50 @@ final class PaymentRepository
         ]);
     }
 
+    /**
+     * Enregistre un paiement approuvé issu d'un webhook (ex. Paddle) de façon idempotente.
+     * Retourne true uniquement lors de la première validation (évite tout double crédit).
+     */
+    public function upsertApprovedFromWebhook(
+        int $userId,
+        int $planId,
+        string $provider,
+        string $providerTxId,
+        string $billingCycle,
+        float $amount,
+        string $currency,
+        string $rawPayloadJson
+    ): bool {
+        $existing = $this->findByProviderTransactionId($providerTxId);
+        if ($existing !== null) {
+            return $this->markApprovedIdempotent((int) $existing['id'], $rawPayloadJson);
+        }
+
+        $uuid = $this->generateUuid();
+        $stmt = $this->pdo->prepare(<<<SQL
+            INSERT INTO payments (
+                uuid, user_id, plan_id, provider, provider_transaction_id,
+                billing_cycle, amount, currency, status, paid_at, raw_payload_json
+            ) VALUES (
+                :uuid, :user_id, :plan_id, :provider, :tx_id,
+                :billing_cycle, :amount, :currency, 'approved', NOW(), :raw
+            )
+        SQL);
+        $stmt->execute([
+            'uuid' => $uuid,
+            'user_id' => $userId,
+            'plan_id' => $planId,
+            'provider' => $provider,
+            'tx_id' => $providerTxId,
+            'billing_cycle' => $billingCycle,
+            'amount' => number_format($amount, 2, '.', ''),
+            'currency' => strtoupper($currency),
+            'raw' => $rawPayloadJson,
+        ]);
+
+        return true;
+    }
+
     private function generateUuid(): string
     {
         $bytes = random_bytes(16);

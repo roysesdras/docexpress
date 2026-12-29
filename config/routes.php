@@ -90,4 +90,5 @@ return static function (Router $router): void {
     $router->post('/billing/checkout', [BillingController::class, 'checkout']);
     $router->get('/billing/callback', [BillingController::class, 'callback']);
     $router->post('/webhooks/fedapay', [BillingController::class, 'webhook']);
+    $router->post('/webhooks/paddle', [BillingController::class, 'paddleWebhook']);
 };

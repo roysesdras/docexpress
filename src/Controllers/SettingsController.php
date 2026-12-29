@@ -29,6 +29,10 @@ final class SettingsController
             return $redirect;
         }
 
+        if ($request->query('paddle') === 'success') {
+            Session::flash('success', 'Merci pour votre paiement par carte. Votre offre s\'active automatiquement sous quelques instants.');
+        }
+
         $user = Auth::user();
         $userId = (int) $user['id'];
         $stats = $this->users->getDashboardStats($userId);

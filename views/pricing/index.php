@@ -123,18 +123,37 @@ $isPublic = $authUser === null;
                             Créer un compte pour activer
                         </a>
                     <?php else: ?>
-                        <form method="POST" action="/billing/checkout">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="plan_code" value="<?= e($code) ?>">
-                            <input type="hidden" name="billing_cycle" value="monthly" class="billing-cycle-input">
-                            <button type="submit"
-                                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm hover:shadow-md transition cursor-pointer <?= $isPro ? 'bg-white text-brand-900 hover:bg-emerald-50' : 'bg-brand-900 text-white hover:bg-brand-700' ?>">
-                                <span><?= $isCurrent ? 'Prolonger avec FedaPay' : 'Payer avec FedaPay' ?></span>
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                                </svg>
-                            </button>
-                        </form>
+                        <?php
+                        $paddlePlanPrices = $paddlePrices[$code] ?? ['monthly' => '', 'yearly' => ''];
+                        $hasPaddlePrice = !empty($paddleConfigured) && (!empty($paddlePlanPrices['monthly']) || !empty($paddlePlanPrices['yearly']));
+                        ?>
+                        <div class="space-y-2">
+                            <form method="POST" action="/billing/checkout">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="plan_code" value="<?= e($code) ?>">
+                                <input type="hidden" name="billing_cycle" value="monthly" class="billing-cycle-input">
+                                <button type="submit"
+                                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm hover:shadow-md transition cursor-pointer <?= $isPro ? 'bg-white text-brand-900 hover:bg-emerald-50' : 'bg-brand-900 text-white hover:bg-brand-700' ?>">
+                                    <span><?= $isCurrent ? 'Prolonger (Mobile Money)' : 'Mobile Money (FedaPay)' ?></span>
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                                    </svg>
+                                </button>
+                            </form>
+
+                            <?php if ($hasPaddlePrice): ?>
+                                <button type="button"
+                                        data-paddle-plan="<?= e($code) ?>"
+                                        data-price-monthly="<?= e($paddlePlanPrices['monthly'] ?? '') ?>"
+                                        data-price-yearly="<?= e($paddlePlanPrices['yearly'] ?? '') ?>"
+                                        class="paddle-checkout-btn w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-sm hover:shadow-md transition cursor-pointer <?= $isPro ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-slate-100 text-slate-800 hover:bg-slate-200' ?>">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                                    </svg>
+                                    <span>Carte bancaire (Visa / Mastercard)</span>
+                                </button>
+                            <?php endif; ?>
+                        </div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -146,7 +165,7 @@ $isPublic = $authUser === null;
             <svg class="h-5 w-5 text-brand-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            <span>Paiement sécurisé par <strong>FedaPay</strong> : MTN Mobile Money, Moov Money, Celtiis Cash, Visa et Mastercard. Activation immédiate.</span>
+            <span>Paiement sécurisé : <strong>Mobile Money</strong> (MTN, Moov, Celtiis via FedaPay) et <strong>cartes internationales</strong> (Visa, Mastercard, Apple Pay via Paddle). Activation immédiate.</span>
         </div>
         <?php if (!empty($fedapayEnv) && $fedapayEnv === 'sandbox'): ?>
             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 shrink-0">Mode test (Sandbox)</span>
@@ -180,7 +199,53 @@ $isPublic = $authUser === null;
                 inputs.forEach((inp) => {
                     inp.value = cycle;
                 });
+                window.__docExpressBillingCycle = cycle;
+            });
+        });
+        window.__docExpressBillingCycle = 'monthly';
+    })();
+</script>
+
+<?php if (!empty($paddleConfigured) && !$isPublic): ?>
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script>
+    (function () {
+        if (typeof Paddle === 'undefined') return;
+        <?php if (($paddleEnv ?? 'live') === 'sandbox'): ?>
+        Paddle.Environment.set('sandbox');
+        <?php endif; ?>
+        Paddle.Initialize({
+            token: <?= json_encode((string) ($paddleClientToken ?? '')) ?>
+        });
+
+        const userEmail = <?= json_encode((string) ($authUser['email'] ?? '')) ?>;
+        const userId = <?= json_encode((string) ($authUser['id'] ?? '')) ?>;
+        const successUrl = <?= json_encode(url('/settings?paddle=success')) ?>;
+
+        document.querySelectorAll('.paddle-checkout-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const cycle = window.__docExpressBillingCycle || 'monthly';
+                const planCode = btn.getAttribute('data-paddle-plan') || 'pro';
+                const priceId = btn.getAttribute('data-price-' + cycle) || '';
+                if (!priceId) return;
+
+                Paddle.Checkout.open({
+                    items: [{ priceId: priceId, quantity: 1 }],
+                    customer: userEmail ? { email: userEmail } : undefined,
+                    customData: {
+                        user_id: userId,
+                        plan_code: planCode,
+                        billing_cycle: cycle
+                    },
+                    settings: {
+                        displayMode: 'overlay',
+                        theme: 'light',
+                        locale: 'fr',
+                        successUrl: successUrl
+                    }
+                });
             });
         });
     })();
 </script>
+<?php endif; ?>
