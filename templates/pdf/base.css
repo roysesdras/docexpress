@@ -1,13 +1,15 @@
 /* Styles de base dédiés à Dompdf (CSS 2.1, indépendant de Tailwind) */
 @page {
-    margin: 20mm 16mm;
+    margin: 12mm 10mm 16mm 10mm;
 }
 
 body {
     font-family: DejaVu Sans, sans-serif;
-    font-size: 10pt;
+    font-size: 9.5pt;
     color: #1f2937;
     line-height: 1.45;
+    margin: 0;
+    padding: 0;
 }
 
 table {
@@ -23,4 +25,4 @@ th, td {
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 .font-bold { font-weight: bold; }
-.muted { color: #6b7280; font-size: 8.5pt; }
+.muted { color: #64748b; font-size: 8.5pt; }

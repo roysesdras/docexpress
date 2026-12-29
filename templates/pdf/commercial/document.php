@@ -17,6 +17,8 @@ $currency = (string) ($document['currency'] ?? 'XOF');
 $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
 $items = is_array($document['items'] ?? null) ? $document['items'] : [];
 $refDisplay = !empty($document['reference']) ? (string) $document['reference'] : 'BROUILLON';
+$showApprovalBox = in_array((string) ($document['doc_type'] ?? ''), ['quote', 'purchase_order'], true);
+
 $formatDate = static function (?string $date): string {
     if (!$date) {
         return '';
@@ -32,37 +34,177 @@ $formatDate = static function (?string $date): string {
     <title><?= e($docLabel . ' ' . $refDisplay) ?></title>
     <style>
         <?= $baseCss ?>
-        .accent-text { color: <?= e($primaryColor) ?>; }
-        .accent-bg { background-color: <?= e($primaryColor) ?>; color: #ffffff; }
-        .accent-border { border-color: <?= e($primaryColor) ?>; }
-        .header-table { width: 100%; margin-bottom: 22px; border-bottom: 2px solid <?= e($primaryColor) ?>; padding-bottom: 14px; }
-        .logo-img { max-height: 58px; max-width: 170px; margin-bottom: 6px; }
-        .doc-title { font-size: 20pt; font-weight: bold; color: <?= e($primaryColor) ?>; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 4px 0; }
-        .doc-ref { font-size: 10.5pt; font-weight: bold; color: #111827; }
-        .party-box { background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 12px; }
-        .party-label { font-size: 8pt; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: bold; }
-        .items-table { width: 100%; margin-top: 18px; border-collapse: collapse; }
-        .items-table th { background-color: <?= e($primaryColor) ?>; color: #ffffff; font-size: 8.5pt; text-align: left; padding: 8px; }
-        .items-table td { border-bottom: 1px solid #e2e8f0; padding: 8px; font-size: 9pt; }
-        .items-table th.num, .items-table td.num { text-align: right; white-space: nowrap; }
-        .totals-wrap { width: 100%; margin-top: 16px; }
-        .totals-table { width: 270px; margin-left: auto; border-collapse: collapse; }
-        .totals-table td { padding: 5px 8px; font-size: 9.5pt; }
-        .totals-table tr.grand td { background-color: <?= e($primaryColor) ?>; color: #ffffff; font-weight: bold; font-size: 11pt; padding: 8px; }
-        .notes-box { margin-top: 20px; padding: 10px 12px; border-left: 3px solid <?= e($primaryColor) ?>; background-color: #f8fafc; font-size: 9pt; }
-        .sig-block { margin-top: 26px; text-align: right; }
-        .sig-img { max-height: 60px; max-width: 180px; }
-        .legal-footer { position: fixed; bottom: -10mm; left: 0; right: 0; text-align: center; font-size: 7.5pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 5px; }
+        .top-accent {
+            height: 4px;
+            background-color: <?= e($primaryColor) ?>;
+            border-radius: 4px;
+            margin-bottom: 14px;
+        }
+        .header-table {
+            width: 100%;
+            margin-bottom: 16px;
+            border-bottom: 1.5px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+        .logo-img {
+            max-height: 54px;
+            max-width: 165px;
+            margin-bottom: 6px;
+        }
+        .company-name {
+            font-size: 13.5pt;
+            font-weight: bold;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+        .doc-title {
+            font-size: 21pt;
+            font-weight: bold;
+            color: <?= e($primaryColor) ?>;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin: 0 0 6px 0;
+        }
+        .ref-badge {
+            display: inline-block;
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 9.5pt;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .cards-table {
+            width: 100%;
+            margin-bottom: 16px;
+        }
+        .party-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 11px 13px;
+        }
+        .party-label {
+            font-size: 7.5pt;
+            text-transform: uppercase;
+            color: <?= e($primaryColor) ?>;
+            letter-spacing: 0.6px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .meta-row {
+            font-size: 8.5pt;
+            color: #475569;
+            margin-top: 3px;
+        }
+        .items-wrap {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .items-table th {
+            background-color: <?= e($primaryColor) ?>;
+            color: #ffffff;
+            font-size: 8.5pt;
+            text-align: left;
+            padding: 9px 10px;
+            font-weight: bold;
+        }
+        .items-table td {
+            border-bottom: 1px solid #eef2f6;
+            padding: 9px 10px;
+            font-size: 9pt;
+        }
+        .items-table tr.alt td {
+            background-color: #f8fafc;
+        }
+        .items-table tr:last-child td {
+            border-bottom: none;
+        }
+        .items-table th.num, .items-table td.num {
+            text-align: right;
+            white-space: nowrap;
+        }
+        .totals-wrap {
+            width: 100%;
+            margin-top: 14px;
+        }
+        .totals-box {
+            width: 280px;
+            margin-left: auto;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .totals-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .totals-table td {
+            padding: 6px 11px;
+            font-size: 9pt;
+            color: #334155;
+        }
+        .totals-table tr.grand td {
+            background-color: <?= e($primaryColor) ?>;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 11pt;
+            padding: 9px 11px;
+        }
+        .notes-box {
+            margin-top: 16px;
+            padding: 11px 13px;
+            border: 1px solid #e2e8f0;
+            border-left: 3.5px solid <?= e($primaryColor) ?>;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            font-size: 8.8pt;
+        }
+        .sig-table {
+            width: 100%;
+            margin-top: 20px;
+        }
+        .sig-box {
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 12px;
+            min-height: 68px;
+        }
+        .sig-img {
+            max-height: 58px;
+            max-width: 175px;
+        }
+        .legal-footer {
+            position: fixed;
+            bottom: -10mm;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 7.5pt;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 5px;
+        }
     </style>
 </head>
 <body>
+    <div class="top-accent"></div>
+
     <table class="header-table">
         <tr>
-            <td style="width:55%; padding:0;">
+            <td style="width:58%; padding:0;">
                 <?php if ($logoDataUri !== null): ?>
                     <img src="<?= $logoDataUri ?>" alt="Logo" class="logo-img"><br>
                 <?php endif; ?>
-                <div style="font-size:13pt; font-weight:bold; color:#0f172a;"><?= e($issuer['company_name'] ?? 'Mon entreprise') ?></div>
+                <div class="company-name"><?= e($issuer['company_name'] ?? 'Mon entreprise') ?></div>
                 <?php if (!empty($issuer['tagline'])): ?>
                     <div class="muted"><?= e($issuer['tagline']) ?></div>
                 <?php endif; ?>
@@ -73,45 +215,45 @@ $formatDate = static function (?string $date): string {
                     <?php endif; ?>
                     <?php if (!empty($issuer['phone'])): ?>Tél : <?= e($issuer['phone']) ?><?php endif; ?>
                     <?php if (!empty($issuer['email'])): ?> · <?= e($issuer['email']) ?><?php endif; ?>
+                    <?php if (!empty($issuer['website'])): ?><br><?= e($issuer['website']) ?><?php endif; ?>
                     <?php if (!empty($issuer['tax_id'])): ?><br>ID fiscal : <?= e($issuer['tax_id']) ?><?php endif; ?>
                 </div>
             </td>
-            <td style="width:45%; padding:0; text-align:right; vertical-align:top;">
+            <td style="width:42%; padding:0; text-align:right; vertical-align:top;">
                 <div class="doc-title"><?= e($docLabel) ?></div>
-                <div class="doc-ref">N° <?= e($refDisplay) ?></div>
-                <div class="muted" style="margin-top:6px;">
-                    <?php if (!empty($document['issued_at'])): ?>
-                        Date d'émission : <strong><?= e($formatDate((string) $document['issued_at'])) ?></strong><br>
-                    <?php endif; ?>
-                    <?php if (!empty($document['due_at'])): ?>
-                        <?= $document['doc_type'] === 'quote' ? 'Valable jusqu\'au' : 'Échéance' ?> : <strong><?= e($formatDate((string) $document['due_at'])) ?></strong><br>
-                    <?php endif; ?>
-                    <?php if (!empty($payload['payment_method'])): ?>
-                        Règlement : <?= e($payload['payment_method']) ?><br>
-                    <?php endif; ?>
-                    <?php if (!empty($payload['source_reference'])): ?>
-                        Réf. origine : <?= e($payload['source_reference']) ?>
-                    <?php endif; ?>
-                </div>
+                <div class="ref-badge">N° <?= e($refDisplay) ?></div>
+                <?php if (!empty($payload['source_reference'])): ?>
+                    <div class="muted" style="margin-top:6px;">Réf. origine : <?= e($payload['source_reference']) ?></div>
+                <?php endif; ?>
             </td>
         </tr>
     </table>
 
-    <!-- Bloc objet & client -->
-    <table style="width:100%; margin-bottom:14px;">
+    <!-- Deux cartes équilibrées : Détails du document à gauche, Destinataire à droite -->
+    <table class="cards-table">
         <tr>
-            <td style="width:50%; padding:0 8px 0 0; vertical-align:top;">
+            <td style="width:49%; padding:0 7px 0 0; vertical-align:top;">
                 <div class="party-box">
-                    <div class="party-label">Objet</div>
-                    <div style="font-weight:bold; color:#0f172a;"><?= e($document['title']) ?></div>
+                    <div class="party-label">Informations du document</div>
+                    <div style="font-weight:bold; color:#0f172a; font-size:9.5pt; margin-bottom:5px;"><?= e($document['title']) ?></div>
+                    <?php if (!empty($document['issued_at'])): ?>
+                        <div class="meta-row">Date d'émission : <strong><?= e($formatDate((string) $document['issued_at'])) ?></strong></div>
+                    <?php endif; ?>
+                    <?php if (!empty($document['due_at'])): ?>
+                        <div class="meta-row"><?= $document['doc_type'] === 'quote' ? 'Valable jusqu\'au' : 'Échéance' ?> : <strong><?= e($formatDate((string) $document['due_at'])) ?></strong></div>
+                    <?php endif; ?>
+                    <?php if (!empty($payload['payment_method'])): ?>
+                        <div class="meta-row">Règlement : <strong><?= e($payload['payment_method']) ?></strong></div>
+                    <?php endif; ?>
+                    <div class="meta-row">Devise : <strong><?= e($currency) ?></strong></div>
                 </div>
             </td>
-            <td style="width:50%; padding:0 0 0 8px; vertical-align:top;">
+            <td style="width:51%; padding:0 0 0 7px; vertical-align:top;">
                 <div class="party-box">
                     <div class="party-label">Destinataire</div>
                     <?php if ($client !== null && !empty($client['name'])): ?>
-                        <div style="font-weight:bold; color:#0f172a;"><?= e($client['name']) ?></div>
-                        <div class="muted">
+                        <div style="font-weight:bold; color:#0f172a; font-size:9.5pt;"><?= e($client['name']) ?></div>
+                        <div class="muted" style="margin-top:3px;">
                             <?php if (!empty($client['contact_person'])): ?>Attn : <?= e($client['contact_person']) ?><br><?php endif; ?>
                             <?php if (!empty($client['address'])): ?><?= e($client['address']) ?><br><?php endif; ?>
                             <?php if (!empty($client['city']) || !empty($client['country'])): ?>
@@ -130,78 +272,97 @@ $formatDate = static function (?string $date): string {
         </tr>
     </table>
 
-    <!-- Lignes -->
-    <table class="items-table">
-        <thead>
-            <tr>
-                <th style="width:44%;">Désignation</th>
-                <th class="num" style="width:10%;">Qté</th>
-                <th class="num" style="width:16%;">Prix unit. HT</th>
-                <th class="num" style="width:10%;">TVA</th>
-                <th class="num" style="width:20%;">Total HT</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($items as $item): ?>
+    <!-- Tableau des lignes avec encadrement arrondi -->
+    <div class="items-wrap">
+        <table class="items-table">
+            <thead>
                 <tr>
-                    <td>
-                        <strong><?= e($item['name']) ?></strong>
-                        <?php if (!empty($item['description'])): ?>
-                            <div class="muted"><?= nl2br(e($item['description'])) ?></div>
-                        <?php endif; ?>
-                        <?php if ((float) ($item['discount_rate'] ?? 0) > 0): ?>
-                            <div class="muted">Remise ligne : <?= e(number_format((float) $item['discount_rate'], 2, ',', ' ')) ?> %</div>
-                        <?php endif; ?>
-                    </td>
-                    <td class="num"><?= e(rtrim(rtrim(number_format((float) $item['quantity'], 3, ',', ' '), '0'), ',')) ?> <?= e($item['unit']) ?></td>
-                    <td class="num"><?= e(CalculationService::formatMoney($item['unit_price'], $currency)) ?></td>
-                    <td class="num"><?= e(number_format((float) $item['tax_rate'], 2, ',', ' ')) ?> %</td>
-                    <td class="num"><strong><?= e(CalculationService::formatMoney($item['line_total_ht'], $currency)) ?></strong></td>
+                    <th style="width:45%;">Désignation</th>
+                    <th class="num" style="width:12%;">Quantité</th>
+                    <th class="num" style="width:16%;">Prix unit. HT</th>
+                    <th class="num" style="width:9%;">TVA</th>
+                    <th class="num" style="width:18%;">Total HT</th>
                 </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-
-    <!-- Totaux -->
-    <div class="totals-wrap">
-        <table class="totals-table">
-            <tr>
-                <td>Sous-total HT</td>
-                <td class="text-right"><?= e(CalculationService::formatMoney($document['subtotal_ht'], $currency)) ?></td>
-            </tr>
-            <?php if ((float) $document['discount_amount'] > 0): ?>
-                <tr>
-                    <td>Remises</td>
-                    <td class="text-right">- <?= e(CalculationService::formatMoney($document['discount_amount'], $currency)) ?></td>
-                </tr>
-            <?php endif; ?>
-            <tr>
-                <td>TVA</td>
-                <td class="text-right"><?= e(CalculationService::formatMoney($document['tax_amount'], $currency)) ?></td>
-            </tr>
-            <tr class="grand">
-                <td>Total TTC</td>
-                <td class="text-right"><?= e(CalculationService::formatMoney($document['total_ttc'], $currency)) ?></td>
-            </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($items as $idx => $item): ?>
+                    <tr class="<?= $idx % 2 === 1 ? 'alt' : '' ?>">
+                        <td>
+                            <strong style="color:#0f172a;"><?= e($item['name']) ?></strong>
+                            <?php if (!empty($item['description'])): ?>
+                                <div class="muted" style="margin-top:2px;"><?= nl2br(e($item['description'])) ?></div>
+                            <?php endif; ?>
+                            <?php if ((float) ($item['discount_rate'] ?? 0) > 0): ?>
+                                <div class="muted" style="margin-top:2px;">Remise ligne : <?= e(number_format((float) $item['discount_rate'], 2, ',', ' ')) ?> %</div>
+                            <?php endif; ?>
+                        </td>
+                        <td class="num"><?= e(rtrim(rtrim(number_format((float) $item['quantity'], 3, ',', ' '), '0'), ',')) ?> <?= e($item['unit']) ?></td>
+                        <td class="num"><?= e(CalculationService::formatMoney($item['unit_price'], $currency)) ?></td>
+                        <td class="num"><?= e(number_format((float) $item['tax_rate'], 2, ',', ' ')) ?> %</td>
+                        <td class="num"><strong style="color:#0f172a;"><?= e(CalculationService::formatMoney($item['line_total_ht'], $currency)) ?></strong></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
         </table>
+    </div>
+
+    <!-- Totaux dans une carte arrondie -->
+    <div class="totals-wrap">
+        <div class="totals-box">
+            <table class="totals-table">
+                <tr>
+                    <td>Sous-total HT</td>
+                    <td class="text-right font-bold"><?= e(CalculationService::formatMoney($document['subtotal_ht'], $currency)) ?></td>
+                </tr>
+                <?php if ((float) $document['discount_amount'] > 0): ?>
+                    <tr>
+                        <td>Remises</td>
+                        <td class="text-right">- <?= e(CalculationService::formatMoney($document['discount_amount'], $currency)) ?></td>
+                    </tr>
+                <?php endif; ?>
+                <tr>
+                    <td>TVA</td>
+                    <td class="text-right"><?= e(CalculationService::formatMoney($document['tax_amount'], $currency)) ?></td>
+                </tr>
+                <tr class="grand">
+                    <td>Total TTC</td>
+                    <td class="text-right"><?= e(CalculationService::formatMoney($document['total_ttc'], $currency)) ?></td>
+                </tr>
+            </table>
+        </div>
     </div>
 
     <?php if (!empty($payload['payment_terms']) || !empty($payload['notes'])): ?>
         <div class="notes-box">
             <?php if (!empty($payload['payment_terms'])): ?>
-                <div><strong>Conditions de paiement :</strong><br><?= nl2br(e($payload['payment_terms'])) ?></div>
+                <div><strong style="color:#0f172a;">Conditions de paiement :</strong><br><?= nl2br(e($payload['payment_terms'])) ?></div>
             <?php endif; ?>
             <?php if (!empty($payload['notes'])): ?>
-                <div style="margin-top:6px;"><strong>Notes :</strong><br><?= nl2br(e($payload['notes'])) ?></div>
+                <div style="<?= !empty($payload['payment_terms']) ? 'margin-top:7px;' : '' ?>"><strong style="color:#0f172a;">Notes :</strong><br><?= nl2br(e($payload['notes'])) ?></div>
             <?php endif; ?>
         </div>
     <?php endif; ?>
 
-    <?php if ($signatureDataUri !== null): ?>
-        <div class="sig-block">
-            <div class="muted" style="margin-bottom:4px;">Signature / Cachet</div>
-            <img src="<?= $signatureDataUri ?>" alt="Signature" class="sig-img">
-        </div>
+    <!-- Bloc signatures (Bon pour accord client sur Devis/BDC + Signature émetteur) -->
+    <?php if ($showApprovalBox || $signatureDataUri !== null): ?>
+        <table class="sig-table">
+            <tr>
+                <td style="width:50%; padding:0 8px 0 0; vertical-align:top;">
+                    <?php if ($showApprovalBox): ?>
+                        <div class="sig-box">
+                            <div class="party-label" style="margin-bottom:4px;">Bon pour accord (Client)</div>
+                            <div class="muted">Date, mention « Lu et approuvé » et signature :</div>
+                        </div>
+                    <?php endif; ?>
+                </td>
+                <td style="width:50%; padding:0 0 0 8px; vertical-align:top; text-align:right;">
+                    <?php if ($signatureDataUri !== null): ?>
+                        <div class="muted" style="margin-bottom:4px;">Pour <?= e($issuer['company_name'] ?? 'l\'émetteur') ?></div>
+                        <img src="<?= $signatureDataUri ?>" alt="Signature" class="sig-img">
+                    <?php endif; ?>
+                </td>
+            </tr>
+        </table>
     <?php endif; ?>
 
     <?php if (!empty($issuer['legal_notice'])): ?>
