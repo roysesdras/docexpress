@@ -10,7 +10,7 @@ final class GeminiProvider implements AiProviderInterface
 {
     public function __construct(
         private readonly string $apiKey,
-        private readonly string $modelName = 'gemini-2.5-flash',
+        private readonly string $modelName = 'gemini-3.5-flash-lite',
         private readonly int $timeout = 25
     ) {
     }

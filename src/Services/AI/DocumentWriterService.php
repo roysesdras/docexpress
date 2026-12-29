@@ -99,13 +99,13 @@ final class DocumentWriterService
         }
 
         $provider = strtolower(trim((string) config('ai.provider', 'gemini')));
-        $model = trim((string) config('ai.model', 'gemini-2.5-flash'));
+        $model = trim((string) config('ai.model', 'gemini-3.5-flash-lite'));
         $timeout = (int) config('ai.timeout', 25);
 
         return match ($provider) {
             'openai' => new OpenAiProvider($apiKey, $model ?: 'gpt-4o-mini', $timeout),
             'mistral' => new MistralProvider($apiKey, $model ?: 'mistral-small-latest', $timeout),
-            default => new GeminiProvider($apiKey, $model ?: 'gemini-2.5-flash', $timeout),
+            default => new GeminiProvider($apiKey, $model ?: 'gemini-3.5-flash-lite', $timeout),
         };
     }
 
