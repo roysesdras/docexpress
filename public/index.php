@@ -48,6 +48,15 @@ try {
             500
         )->send();
     } else {
-        Response::html('Une erreur interne est survenue.', 500)->send();
+        try {
+            $errorHtml = \App\Core\View::render('errors/404', [
+                'title' => 'Erreur interne | DocExpress',
+                'code' => 500,
+                'message' => 'Une erreur interne est survenue. Nos équipes ont été informées, veuillez réessayer dans un instant.',
+            ], 'public');
+            Response::html($errorHtml, 500)->send();
+        } catch (Throwable) {
+            Response::html('Une erreur interne est survenue.', 500)->send();
+        }
     }
 }
