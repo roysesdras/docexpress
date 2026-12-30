@@ -545,6 +545,7 @@ final class DocumentController
                 'sender_phone' => trim((string) $request->input('sender_phone', '')),
                 'sender_email' => trim((string) $request->input('sender_email', '')),
                 'sender_address' => trim((string) $request->input('sender_address', '')),
+                'sender_city' => trim((string) $request->input('sender_city', '')),
                 'recipient_name' => trim((string) $request->input('recipient_name', '')),
                 'recipient_role' => trim((string) $request->input('recipient_role', '')),
                 'recipient_address' => trim((string) $request->input('recipient_address', '')),

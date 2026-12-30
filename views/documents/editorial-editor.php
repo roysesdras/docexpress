@@ -17,10 +17,6 @@ $defaultCityCountry = trim(
     . (!empty($activeProfile['city']) && !empty($activeProfile['country']) ? ', ' : '')
     . ($activeProfile['country'] ?? '')
 );
-$defaultSenderAddr = trim(implode(', ', array_filter([
-    trim((string) ($activeProfile['address'] ?? '')),
-    $defaultCityCountry,
-])));
 
 $senderNameVal = array_key_exists('sender_name', $payload) && trim((string) $payload['sender_name']) !== ''
     ? (string) $payload['sender_name']
@@ -33,7 +29,10 @@ $senderEmailVal = array_key_exists('sender_email', $payload)
     : (string) ($activeProfile['email'] ?? '');
 $senderAddressVal = array_key_exists('sender_address', $payload)
     ? (string) $payload['sender_address']
-    : $defaultSenderAddr;
+    : (string) ($activeProfile['address'] ?? '');
+$senderCityVal = array_key_exists('sender_city', $payload)
+    ? (string) $payload['sender_city']
+    : $defaultCityCountry;
 ?>
 <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div>
@@ -106,13 +105,13 @@ $senderAddressVal = array_key_exists('sender_address', $payload)
                             class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-600 outline-none">
                         <?php foreach ($profiles as $p):
                             $pCity = trim(($p['city'] ?? '') . (!empty($p['city']) && !empty($p['country']) ? ', ' : '') . ($p['country'] ?? ''));
-                            $pAddr = trim(implode(', ', array_filter([trim((string) ($p['address'] ?? '')), $pCity])));
                         ?>
                             <option value="<?= (int) $p['id'] ?>"
                                     data-name="<?= e($p['company_name'] ?? '') ?>"
                                     data-phone="<?= e($p['phone'] ?? '') ?>"
                                     data-email="<?= e($p['email'] ?? '') ?>"
-                                    data-address="<?= e($pAddr) ?>"
+                                    data-address="<?= e($p['address'] ?? '') ?>"
+                                    data-city-country="<?= e($pCity) ?>"
                                     data-city="<?= e($p['city'] ?? '') ?>"
                                     <?= (string) $selectedProfileId === (string) $p['id'] ? 'selected' : '' ?>>
                                 <?= e($p['profile_name']) ?>
@@ -143,11 +142,19 @@ $senderAddressVal = array_key_exists('sender_address', $payload)
                     </div>
                 </div>
 
-                <div>
-                    <label for="sender_address" class="block text-xs font-medium text-slate-700 mb-1">Adresse et ville</label>
-                    <input type="text" id="sender_address" name="sender_address" value="<?= e($senderAddressVal) ?>"
-                           placeholder="ex. Quartier Fidjrossè, Cotonou, Bénin"
-                           class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="sender_address" class="block text-xs font-medium text-slate-700 mb-1">Adresse</label>
+                        <input type="text" id="sender_address" name="sender_address" value="<?= e($senderAddressVal) ?>"
+                               placeholder="ex. Quartier Fidjrossè, Rue 123"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="sender_city" class="block text-xs font-medium text-slate-700 mb-1">Ville et pays</label>
+                        <input type="text" id="sender_city" name="sender_city" value="<?= e($senderCityVal) ?>"
+                               placeholder="ex. Cotonou, Bénin"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
                 </div>
             </div>
 
@@ -303,6 +310,7 @@ $senderAddressVal = array_key_exists('sender_address', $payload)
         const senderPhoneEl = document.getElementById('sender_phone');
         const senderEmailEl = document.getElementById('sender_email');
         const senderAddrEl = document.getElementById('sender_address');
+        const senderCityEl = document.getElementById('sender_city');
         const locationEl = document.getElementById('location');
 
         const btnAi = document.getElementById('btn-ai-draft');
@@ -321,6 +329,7 @@ $senderAddressVal = array_key_exists('sender_address', $payload)
                 if (senderPhoneEl) senderPhoneEl.value = opt.dataset.phone || '';
                 if (senderEmailEl) senderEmailEl.value = opt.dataset.email || '';
                 if (senderAddrEl) senderAddrEl.value = opt.dataset.address || '';
+                if (senderCityEl) senderCityEl.value = opt.dataset.cityCountry || '';
                 if (locationEl && opt.dataset.city) locationEl.value = opt.dataset.city;
             });
         }

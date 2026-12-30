@@ -20,15 +20,13 @@ $issuerCityCountry = trim(
     . (!empty($issuer['city']) && !empty($issuer['country']) ? ', ' : '')
     . ($issuer['country'] ?? '')
 );
-$defaultSenderAddress = trim(implode("\n", array_filter([
-    trim((string) ($issuer['address'] ?? '')),
-    $issuerCityCountry,
-])));
-
 $senderName = trim((string) ($payload['sender_name'] ?? '')) ?: (string) ($issuer['company_name'] ?? 'Émetteur');
 $senderAddress = array_key_exists('sender_address', $payload)
     ? trim((string) $payload['sender_address'])
-    : $defaultSenderAddress;
+    : trim((string) ($issuer['address'] ?? ''));
+$senderCity = array_key_exists('sender_city', $payload)
+    ? trim((string) $payload['sender_city'])
+    : $issuerCityCountry;
 $senderPhone = array_key_exists('sender_phone', $payload)
     ? trim((string) $payload['sender_phone'])
     : trim((string) ($issuer['phone'] ?? ''));
@@ -156,6 +154,9 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         <div class="sender-name"><?= e($senderName) ?></div>
         <?php if ($senderAddress !== ''): ?>
             <div><?= nl2br(e($senderAddress)) ?></div>
+        <?php endif; ?>
+        <?php if ($senderCity !== ''): ?>
+            <div><?= e($senderCity) ?></div>
         <?php endif; ?>
         <?php if ($senderPhone !== ''): ?>
             <div><?= e($senderPhone) ?></div>
