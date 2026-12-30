@@ -30,6 +30,165 @@ final class WordExportService
         $phpWord->setDefaultFontName('Calibri');
         $phpWord->setDefaultFontSize(11);
 
+        $isFormalLetter = in_array($docType->type(), ['internship_letter', 'job_letter', 'admin_letter'], true);
+        if ($isFormalLetter) {
+            $this->buildFormalLetterSection($phpWord, $document, $issuer, $client);
+        } else {
+            $this->buildEditorialSection($phpWord, $document, $issuer, $client, $docType);
+        }
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'docexpress_docx_');
+        if ($tmpFile === false) {
+            throw new \RuntimeException('Impossible de créer un fichier temporaire Word.');
+        }
+
+        try {
+            $writer = IOFactory::createWriter($phpWord, 'Word2007');
+            $writer->save($tmpFile);
+            $bytes = file_get_contents($tmpFile);
+            return is_string($bytes) ? $bytes : '';
+        } finally {
+            @unlink($tmpFile);
+        }
+    }
+
+    /**
+     * Mise en page classique française pour les lettres (stage, emploi, administrative).
+     *
+     * @param array<string, mixed> $document
+     * @param array<string, mixed>|null $issuer
+     * @param array<string, mixed>|null $client
+     */
+    private function buildFormalLetterSection(PhpWord $phpWord, array $document, ?array $issuer, ?array $client): void
+    {
+        $section = $phpWord->addSection([
+            'marginTop' => 1020,
+            'marginBottom' => 1020,
+            'marginLeft' => 1134,
+            'marginRight' => 1134,
+        ]);
+
+        $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
+        $issuerCityCountry = trim(
+            ($issuer['city'] ?? '')
+            . (!empty($issuer['city']) && !empty($issuer['country']) ? ', ' : '')
+            . ($issuer['country'] ?? '')
+        );
+
+        // 1. Bloc émetteur en haut à gauche
+        $section->addText((string) ($issuer['company_name'] ?? 'Émetteur'), ['bold' => true, 'size' => 11, 'color' => '111827'], ['spaceAfter' => 20]);
+        if (!empty($issuer['address'])) {
+            $section->addText((string) $issuer['address'], ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
+        }
+        if ($issuerCityCountry !== '') {
+            $section->addText($issuerCityCountry, ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
+        }
+        if (!empty($issuer['phone'])) {
+            $section->addText((string) $issuer['phone'], ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
+        }
+        if (!empty($issuer['email'])) {
+            $section->addText((string) $issuer['email'], ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 120]);
+        }
+
+        // 2. Bloc destinataire aligné à droite en dessous
+        $recipientName = trim((string) ($payload['recipient_name'] ?? ($client['name'] ?? '')));
+        $recipientRole = trim((string) ($payload['recipient_role'] ?? ''));
+        $recipientAddress = trim((string) ($payload['recipient_address'] ?? ($client['address'] ?? '')));
+        if ($recipientRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $recipientRole)) {
+            $recipientRole = "À l'attention de " . $recipientRole;
+        }
+        if ($recipientName !== '' || $recipientRole !== '' || $recipientAddress !== '') {
+            if ($recipientName !== '') {
+                $section->addText($recipientName, ['bold' => true, 'size' => 11, 'color' => '111827'], ['alignment' => Jc::END, 'spaceAfter' => 20]);
+            }
+            if ($recipientRole !== '') {
+                $section->addText($recipientRole, ['size' => 10.5, 'color' => '111827'], ['alignment' => Jc::END, 'spaceAfter' => 20]);
+            }
+            if ($recipientAddress !== '') {
+                foreach (preg_split("/\R/", $recipientAddress) ?: [$recipientAddress] as $addrLine) {
+                    $addrLine = trim($addrLine);
+                    if ($addrLine !== '') {
+                        $section->addText($addrLine, ['size' => 10.5, 'color' => '111827'], ['alignment' => Jc::END, 'spaceAfter' => 20]);
+                    }
+                }
+            }
+        }
+
+        $section->addTextBreak(1);
+
+        // 3. Objet aligné à gauche
+        $subjectRun = $section->addTextRun(['spaceAfter' => 180]);
+        $subjectRun->addText('Objet : ', ['bold' => true, 'size' => 11, 'color' => '111827']);
+        $subjectRun->addText((string) ($document['title'] ?? ''), ['size' => 11, 'color' => '111827']);
+
+        // 4. Lieu et date alignés à gauche
+        $location = trim((string) ($payload['location'] ?? ($issuer['city'] ?? '')));
+        $dateStr = $this->formatFrenchDate($document['issued_at'] ?? null);
+        $section->addText(
+            ($location !== '' ? $location . ', le ' : 'Le ') . $dateStr,
+            ['size' => 10.5, 'color' => '111827'],
+            ['spaceAfter' => 240]
+        );
+
+        // 5. Corps avec alinéa de première ligne et justification
+        $body = trim((string) ($payload['body'] ?? ''));
+        $paragraphs = preg_split("/\R{2,}/", $body) ?: [];
+        foreach ($paragraphs as $paragraph) {
+            $clean = trim($paragraph);
+            if ($clean === '') {
+                continue;
+            }
+            $isList = (bool) preg_match('/^([-*•]|\d+[\.\)])\s+/u', $clean);
+            $lines = preg_split("/\R/", $clean) ?: [$clean];
+            $pStyle = [
+                'alignment' => Jc::BOTH,
+                'spaceAfter' => 140,
+                'lineHeight' => 1.25,
+            ];
+            if (!$isList) {
+                $pStyle['indentation'] = ['firstLine' => 450];
+            }
+            $run = $section->addTextRun($pStyle);
+            foreach ($lines as $idx => $line) {
+                if ($idx > 0) {
+                    $run->addTextBreak();
+                }
+                $run->addText($line, ['size' => 11, 'color' => '111827']);
+            }
+        }
+
+        // 6. Signature décalée à droite
+        $section->addTextBreak(1);
+        $sigStyle = ['indentation' => ['left' => 5200], 'spaceAfter' => 60];
+        $section->addText((string) ($issuer['company_name'] ?? ''), ['bold' => true, 'size' => 11, 'color' => '111827'], $sigStyle);
+
+        $hasSig = false;
+        if (!empty($issuer['signature_path'])) {
+            $resolved = $this->storage->resolveLogo((string) $issuer['signature_path']);
+            if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
+                $section->addImage($resolved['path'], ['height' => 48, 'marginLeft' => 260]);
+                $hasSig = true;
+            }
+        }
+        if (!$hasSig) {
+            $section->addText('Signature', ['size' => 10, 'color' => '64748B'], $sigStyle);
+        }
+
+        if (!empty($issuer['legal_notice'])) {
+            $footer = $section->addFooter();
+            $footer->addText((string) $issuer['legal_notice'], ['size' => 8, 'color' => '64748B'], ['alignment' => Jc::CENTER]);
+        }
+    }
+
+    /**
+     * Mise en page structurée pour offres de service, PV et comptes rendus.
+     *
+     * @param array<string, mixed> $document
+     * @param array<string, mixed>|null $issuer
+     * @param array<string, mixed>|null $client
+     */
+    private function buildEditorialSection(PhpWord $phpWord, array $document, ?array $issuer, ?array $client, DocumentTypeInterface $docType): void
+    {
         $primaryHex = ltrim((string) ($issuer['primary_color'] ?? '#065F46'), '#');
         if (!preg_match('/^[0-9A-Fa-f]{6}$/', $primaryHex)) {
             $primaryHex = '065F46';
@@ -42,7 +201,6 @@ final class WordExportService
             'marginRight' => 1150,
         ]);
 
-        // Logo optionnel
         if (!empty($issuer['logo_path'])) {
             $resolved = $this->storage->resolveLogo((string) $issuer['logo_path']);
             if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
@@ -50,7 +208,6 @@ final class WordExportService
             }
         }
 
-        // En-tête émetteur
         $section->addText((string) ($issuer['company_name'] ?? 'DocExpress'), ['bold' => true, 'size' => 14, 'color' => $primaryHex]);
         $issuerCoords = array_filter([
             $issuer['address'] ?? null,
@@ -64,7 +221,6 @@ final class WordExportService
 
         $section->addTextBreak(1);
 
-        // Type & date
         $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
         $location = trim((string) ($payload['location'] ?? ($issuer['city'] ?? '')));
         $dateStr = !empty($document['issued_at']) ? date('d/m/Y', strtotime((string) $document['issued_at']) ?: time()) : date('d/m/Y');
@@ -77,7 +233,6 @@ final class WordExportService
         $ref = !empty($document['reference']) ? (string) $document['reference'] : 'BROUILLON';
         $section->addText(mb_strtoupper($docType->shortLabel()) . ' (' . $ref . ')', ['bold' => true, 'size' => 16, 'color' => $primaryHex]);
 
-        // Destinataire ou Instance (selon type de document)
         $isMeetingDoc = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
         $recipientName = trim((string) ($payload['recipient_name'] ?? ($client['name'] ?? '')));
         $recipientRole = trim((string) ($payload['recipient_role'] ?? ''));
@@ -102,14 +257,12 @@ final class WordExportService
             $section->addText('Participants : ' . $participants, ['size' => 10, 'color' => '334155']);
         }
 
-        // Objet
         $section->addTextBreak(1);
         $titleRun = $section->addTextRun();
         $titleRun->addText('Objet : ', ['bold' => true, 'size' => 12.5]);
         $titleRun->addText((string) ($document['title'] ?? ''), ['bold' => true, 'size' => 12.5]);
         $section->addTextBreak(1);
 
-        // Corps du document
         $body = trim((string) ($payload['body'] ?? ''));
         $paragraphs = preg_split("/\R{2,}/", $body) ?: [];
         foreach ($paragraphs as $paragraph) {
@@ -127,24 +280,26 @@ final class WordExportService
             }
         }
 
-        // Pied de page légal
         if (!empty($issuer['legal_notice'])) {
             $footer = $section->addFooter();
             $footer->addText((string) $issuer['legal_notice'], ['size' => 8, 'color' => '64748B'], ['alignment' => Jc::CENTER]);
         }
+    }
 
-        $tmpFile = tempnam(sys_get_temp_dir(), 'docexpress_docx_');
-        if ($tmpFile === false) {
-            throw new \RuntimeException('Impossible de créer un fichier temporaire Word.');
+    private function formatFrenchDate(?string $date): string
+    {
+        $months = [
+            1 => 'janvier', 2 => 'février', 3 => 'mars', 4 => 'avril',
+            5 => 'mai', 6 => 'juin', 7 => 'juillet', 8 => 'août',
+            9 => 'septembre', 10 => 'octobre', 11 => 'novembre', 12 => 'décembre',
+        ];
+        $ts = $date ? strtotime($date) : time();
+        if ($ts === false) {
+            return (string) $date;
         }
-
-        try {
-            $writer = IOFactory::createWriter($phpWord, 'Word2007');
-            $writer->save($tmpFile);
-            $bytes = file_get_contents($tmpFile);
-            return is_string($bytes) ? $bytes : '';
-        } finally {
-            @unlink($tmpFile);
-        }
+        $day = (int) date('j', $ts);
+        $dayStr = $day === 1 ? '1er' : (string) $day;
+        $month = $months[(int) date('n', $ts)] ?? date('m', $ts);
+        return $dayStr . ' ' . $month . ' ' . date('Y', $ts);
     }
 }

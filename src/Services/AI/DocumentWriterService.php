@@ -44,14 +44,22 @@ final class DocumentWriterService
             ];
         }
 
-        $systemPrompt = implode("\n", [
+        $isFormalLetter = in_array($docType->type(), ['internship_letter', 'job_letter', 'admin_letter'], true);
+
+        $systemRules = [
             'Tu es un rédacteur professionnel francophone.',
             'Rédige uniquement le corps du document demandé, en français clair, formel et directement exploitable.',
             'Règles strictes :',
             '- N\'invente jamais de chiffres, dates ou noms absents du contexte.',
             '- N\'utilise aucun emoji ni aucun tiret cadratin.',
             '- Ne mets pas de balises Markdown (pas de **, pas de #). Utilise des paragraphes nets et des tirets simples si besoin.',
-        ]);
+        ];
+        if ($isFormalLetter) {
+            $systemRules[] = '- Ne répète jamais les coordonnées de l\'émetteur, ni celles du destinataire, ni la ligne Objet, ni le lieu et la date, ni le nom de signature en bas : ils sont déjà placés automatiquement sur la lettre.';
+            $systemRules[] = '- Commence directement par la formule d\'appel (ex. Madame, Monsieur,) et termine par la formule de politesse finale.';
+        }
+
+        $systemPrompt = implode("\n", $systemRules);
 
         $lines = [
             'Type de document : ' . $docType->label(),

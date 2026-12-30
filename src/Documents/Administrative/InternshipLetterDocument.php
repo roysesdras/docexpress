@@ -14,7 +14,7 @@ final class InternshipLetterDocument implements DocumentTypeInterface
     public function category(): string { return 'administrative'; }
     public function level(): string { return 'ai_assisted'; }
     public function prefix(): string { return 'LDS'; }
-    public function pdfTemplate(): string { return 'administrative/editorial'; }
+    public function pdfTemplate(): string { return 'administrative/letter'; }
     public function convertibleTo(): ?string { return null; }
     public function conversionLabel(): ?string { return null; }
     public function supportsWord(): bool { return true; }
