@@ -206,8 +206,6 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         <div class="sig-name"><?= e($senderName) ?></div>
         <?php if ($signatureDataUri !== null): ?>
             <div><img src="<?= $signatureDataUri ?>" alt="Signature" class="sig-img"></div>
-        <?php else: ?>
-            <div style="color: #64748b; font-size: 9pt; margin-top: 4px;">Signature</div>
         <?php endif; ?>
     </div>
 

@@ -180,16 +180,11 @@ final class WordExportService
         $sigStyle = ['alignment' => Jc::END, 'spaceAfter' => 60];
         $section->addText($senderName, ['bold' => true, 'size' => 11, 'color' => '111827'], $sigStyle);
 
-        $hasSig = false;
         if (!empty($issuer['signature_path'])) {
             $resolved = $this->storage->resolveLogo((string) $issuer['signature_path']);
             if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
                 $section->addImage($resolved['path'], ['height' => 48, 'alignment' => Jc::END]);
-                $hasSig = true;
             }
-        }
-        if (!$hasSig) {
-            $section->addText('Signature', ['size' => 10, 'color' => '64748B'], $sigStyle);
         }
 
         if (!empty($issuer['legal_notice'])) {
