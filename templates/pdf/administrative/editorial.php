@@ -38,10 +38,10 @@ $dateDisplay = $formatDate($document['issued_at'] ?? null);
         <?= $baseCss ?>
         .letterhead { width: 100%; border-bottom: 2px solid <?= e($primaryColor) ?>; padding-bottom: 12px; margin-bottom: 20px; }
         .logo-img { max-height: 54px; max-width: 160px; margin-bottom: 6px; }
-        .doc-badge { font-size: 13pt; font-weight: bold; color: <?= e($primaryColor) ?>; text-transform: uppercase; letter-spacing: 0.4px; }
+        .doc-badge { font-size: 18pt; font-weight: bold; color: <?= e($primaryColor) ?>; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1.2; }
         .meta-line { margin-bottom: 18px; text-align: right; font-size: 9.5pt; color: #334155; }
         .recipient-box { margin-bottom: 16px; padding: 10px 13px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid <?= e($primaryColor) ?>; border-radius: 8px; }
-        .subject-box { margin-bottom: 18px; font-size: 10.5pt; color: #0f172a; }
+        .subject-box { margin-bottom: 18px; font-size: 12pt; color: #0f172a; }
         .body-content { font-size: 10pt; line-height: 1.65; color: #1e293b; text-align: justify; }
         .body-content p { margin: 0 0 11px 0; }
         .sig-block { margin-top: 28px; text-align: right; }

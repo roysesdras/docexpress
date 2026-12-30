@@ -4,10 +4,10 @@ $payload = $document['payload'] ?? [];
 $selectedProfileId = $document['business_profile_id'] ?? ($defaultProfile['id'] ?? null);
 $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
 ?>
-<div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div>
-        <h2 class="text-3xl text-slate-900"><?= e($docType->label()) ?></h2>
-        <p class="text-sm text-slate-500">Renseignez les éléments clés, générez ou ajustez le texte, puis exportez en PDF ou Word.</p>
+        <h1 class="text-4xl sm:text-5xl text-slate-900"><?= e($docType->label()) ?></h1>
+        <p class="mt-1 text-sm text-slate-500">Renseignez les éléments clés, générez ou ajustez le texte, puis exportez en PDF ou Word.</p>
     </div>
     <div class="flex items-center gap-3 text-sm">
         <?php if ($isEdit): ?>

@@ -75,7 +75,7 @@ final class WordExportService
         );
 
         $ref = !empty($document['reference']) ? (string) $document['reference'] : 'BROUILLON';
-        $section->addText(mb_strtoupper($docType->shortLabel()) . ' (' . $ref . ')', ['bold' => true, 'size' => 12, 'color' => $primaryHex]);
+        $section->addText(mb_strtoupper($docType->shortLabel()) . ' (' . $ref . ')', ['bold' => true, 'size' => 16, 'color' => $primaryHex]);
 
         // Destinataire
         $recipientName = trim((string) ($payload['recipient_name'] ?? ($client['name'] ?? '')));
@@ -104,8 +104,8 @@ final class WordExportService
         // Objet
         $section->addTextBreak(1);
         $titleRun = $section->addTextRun();
-        $titleRun->addText('Objet : ', ['bold' => true, 'size' => 11]);
-        $titleRun->addText((string) ($document['title'] ?? ''), ['size' => 11]);
+        $titleRun->addText('Objet : ', ['bold' => true, 'size' => 12.5]);
+        $titleRun->addText((string) ($document['title'] ?? ''), ['bold' => true, 'size' => 12.5]);
         $section->addTextBreak(1);
 
         // Corps du document
