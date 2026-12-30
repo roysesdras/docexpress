@@ -120,9 +120,10 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
             </div>
         </div>
 
+        <?php $hasExistingBody = trim((string) ($payload['body'] ?? '')) !== ''; ?>
         <div>
-            <label for="key_points" class="block text-sm font-medium text-slate-700 mb-1">Points clés à inclure</label>
-            <textarea id="key_points" name="key_points" rows="3"
+            <label for="key_points" class="block text-sm font-medium text-slate-700 mb-1">Points clés à inclure *</label>
+            <textarea id="key_points" name="key_points" rows="3" required
                       placeholder="<?= $isMeeting ? 'Listez l\'ordre du jour, les décisions prises et les prochaines actions...' : 'Précisez votre contexte, vos objectifs, vos dates ou vos atouts...' ?>"
                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none"><?= e($payload['key_points'] ?? '') ?></textarea>
         </div>
@@ -130,10 +131,15 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
         <p id="ai-notice" class="hidden text-xs text-brand-700 bg-brand-50 rounded-lg px-3 py-2"></p>
 
         <div>
-            <label for="body" class="block text-sm font-medium text-slate-700 mb-1">Contenu du document *</label>
-            <textarea id="body" name="body" rows="12" required
-                      placeholder="Rédigez directement votre texte ici ou cliquez sur « Générer le texte » pour obtenir une base prête à ajuster..."
-                      class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 leading-relaxed placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none"><?= e($payload['body'] ?? '') ?></textarea>
+            <div class="flex items-center justify-between mb-1">
+                <label for="body" class="block text-sm font-medium text-slate-700">Contenu du document</label>
+                <span id="body-lock-hint" class="text-[11px] text-slate-400 <?= $hasExistingBody ? 'hidden' : '' ?>">
+                    Déverrouillé automatiquement après génération
+                </span>
+            </div>
+            <textarea id="body" name="body" rows="12" required <?= $hasExistingBody ? '' : 'readonly' ?>
+                      placeholder="Renseignez vos points clés puis cliquez sur « Générer le texte ». Vous pourrez ensuite relire et modifier le contenu ici."
+                      class="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm leading-relaxed placeholder:text-slate-400 outline-none transition <?= $hasExistingBody ? 'bg-white text-slate-900 focus:border-brand-600' : 'bg-slate-100 text-slate-500 cursor-not-allowed' ?>"><?= e($payload['body'] ?? '') ?></textarea>
         </div>
     </div>
 
@@ -156,10 +162,20 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
     (function () {
         const form = document.getElementById('editorial-doc-form');
         const btnAi = document.getElementById('btn-ai-draft');
+        const keyPointsEl = document.getElementById('key_points');
         const bodyEl = document.getElementById('body');
+        const bodyLockHint = document.getElementById('body-lock-hint');
         const noticeEl = document.getElementById('ai-notice');
         const aiUsedEl = document.getElementById('ai-used-input');
         const submitAction = document.getElementById('submit-action-input');
+
+        const unlockBody = () => {
+            if (!bodyEl) return;
+            bodyEl.readOnly = false;
+            bodyEl.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+            bodyEl.classList.add('bg-white', 'text-slate-900', 'focus:border-brand-600');
+            bodyLockHint?.classList.add('hidden');
+        };
 
         document.getElementById('btn-save-draft')?.addEventListener('click', () => {
             if (submitAction) submitAction.value = 'draft';
@@ -170,6 +186,15 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
 
         if (btnAi && form && bodyEl) {
             btnAi.addEventListener('click', async () => {
+                if (keyPointsEl && keyPointsEl.value.trim().length < 5) {
+                    if (noticeEl) {
+                        noticeEl.textContent = 'Veuillez renseigner vos points clés avant de générer le texte.';
+                        noticeEl.classList.remove('hidden');
+                    }
+                    keyPointsEl.focus();
+                    return;
+                }
+
                 btnAi.disabled = true;
                 btnAi.classList.add('opacity-60');
                 const originalText = btnAi.innerHTML;
@@ -185,9 +210,11 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
                         bodyEl.value = data.body || '';
+                        unlockBody();
+                        bodyEl.focus();
                         if (data.used_ai && aiUsedEl) aiUsedEl.value = '1';
                         if (noticeEl) {
-                            noticeEl.textContent = data.notice || 'Texte généré. Vous pouvez le relire et le modifier librement avant export.';
+                            noticeEl.textContent = data.notice || 'Texte généré. Vous pouvez maintenant le relire et le modifier librement avant export.';
                             noticeEl.classList.remove('hidden');
                         }
                     } else if (noticeEl) {

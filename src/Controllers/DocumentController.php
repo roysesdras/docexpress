@@ -449,12 +449,17 @@ final class DocumentController
             return Response::json(['error' => 'Type de document invalide.'], 422);
         }
 
+        $keyPoints = trim((string) $request->input('key_points', ''));
+        if (mb_strlen($keyPoints) < 5) {
+            return Response::json(['error' => 'Veuillez renseigner vos points clés (au moins quelques mots) avant de générer le texte.'], 422);
+        }
+
         RateLimiter::hit($rateKey, 300);
         $result = $this->writer->draft($docType, [
             'title' => trim((string) $request->input('title', '')),
             'recipient_name' => trim((string) $request->input('recipient_name', '')),
             'tone' => trim((string) $request->input('tone', 'Formel et professionnel')),
-            'key_points' => trim((string) $request->input('key_points', '')),
+            'key_points' => $keyPoints,
             'existing_body' => trim((string) $request->input('body', '')),
         ]);
 
