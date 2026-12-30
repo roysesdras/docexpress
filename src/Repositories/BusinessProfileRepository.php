@@ -80,12 +80,12 @@ final class BusinessProfileRepository
 
         $stmt = $this->pdo->prepare(<<<SQL
             INSERT INTO business_profiles (
-                user_id, profile_name, company_name, tagline, email, phone, website,
+                user_id, profile_type, profile_name, company_name, tagline, email, phone, website,
                 address, city, country, tax_id, legal_notice,
                 default_currency, default_tax_rate, primary_color,
                 logo_path, signature_path, is_default
             ) VALUES (
-                :user_id, :profile_name, :company_name, :tagline, :email, :phone, :website,
+                :user_id, :profile_type, :profile_name, :company_name, :tagline, :email, :phone, :website,
                 :address, :city, :country, :tax_id, :legal_notice,
                 :default_currency, :default_tax_rate, :primary_color,
                 :logo_path, :signature_path, :is_default
@@ -94,6 +94,7 @@ final class BusinessProfileRepository
 
         $stmt->execute([
             'user_id' => $userId,
+            'profile_type' => $data['profile_type'] ?? 'professional',
             'profile_name' => $data['profile_name'],
             'company_name' => $data['company_name'],
             'tagline' => $data['tagline'] ?? null,
@@ -107,7 +108,7 @@ final class BusinessProfileRepository
             'legal_notice' => $data['legal_notice'] ?? null,
             'default_currency' => $data['default_currency'] ?? 'XOF',
             'default_tax_rate' => $data['default_tax_rate'] ?? 0.00,
-            'primary_color' => $data['primary_color'] ?? '#1E3A8A',
+            'primary_color' => $data['primary_color'] ?? '#065F46',
             'logo_path' => $data['logo_path'] ?? null,
             'signature_path' => $data['signature_path'] ?? null,
             'is_default' => $isDefault,
@@ -128,6 +129,7 @@ final class BusinessProfileRepository
 
         $stmt = $this->pdo->prepare(<<<SQL
             UPDATE business_profiles SET
+                profile_type = :profile_type,
                 profile_name = :profile_name,
                 company_name = :company_name,
                 tagline = :tagline,
@@ -151,6 +153,7 @@ final class BusinessProfileRepository
         $stmt->execute([
             'id' => $id,
             'user_id' => $userId,
+            'profile_type' => $data['profile_type'] ?? 'professional',
             'profile_name' => $data['profile_name'],
             'company_name' => $data['company_name'],
             'tagline' => $data['tagline'] ?? null,
@@ -164,7 +167,7 @@ final class BusinessProfileRepository
             'legal_notice' => $data['legal_notice'] ?? null,
             'default_currency' => $data['default_currency'] ?? 'XOF',
             'default_tax_rate' => $data['default_tax_rate'] ?? 0.00,
-            'primary_color' => $data['primary_color'] ?? '#1E3A8A',
+            'primary_color' => $data['primary_color'] ?? '#065F46',
             'logo_path' => $data['logo_path'] ?? null,
             'signature_path' => $data['signature_path'] ?? null,
             'is_default' => $isDefault,

@@ -1,8 +1,8 @@
 <div class="mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
-        <h1 class="text-4xl sm:text-5xl text-slate-900">Profils professionnels</h1>
+        <h1 class="text-4xl sm:text-5xl text-slate-900">Profils émetteurs</h1>
         <p class="mt-1 text-sm text-slate-500">
-            Configurez vos identités émettrices (logo, coordonnées, devise, mentions légales).
+            Configurez vos profils professionnels (entreprise, logo, TVA) ou personnels (nom, coordonnées, signature).
             Utilisation : <?= count($profiles) ?> / <?= (int) $authUser['max_profiles'] ?> profils.
         </p>
     </div>
@@ -49,16 +49,29 @@
                     <?php endif; ?>
 
                     <div class="min-w-0 flex-1">
+                        <?php $isPersonalProfile = (($profile['profile_type'] ?? 'professional') === 'personal'); ?>
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="text-base font-semibold text-slate-900 truncate"><?= e($profile['profile_name']) ?></h3>
+                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-medium <?= $isPersonalProfile ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800' ?>">
+                                <?= $isPersonalProfile ? 'Personnel' : 'Professionnel' ?>
+                            </span>
                             <?php if ((int) $profile['is_default'] === 1): ?>
                                 <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-900">Par défaut</span>
                             <?php endif; ?>
                         </div>
                         <p class="text-sm text-slate-700 truncate"><?= e($profile['company_name']) ?></p>
                         <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                            <span>Devise : <strong class="text-slate-700"><?= e($profile['default_currency']) ?></strong></span>
-                            <span>TVA par défaut : <strong class="text-slate-700"><?= e(number_format((float) $profile['default_tax_rate'], 2, ',', ' ')) ?> %</strong></span>
+                            <?php if ($isPersonalProfile): ?>
+                                <?php if (!empty($profile['email'])): ?>
+                                    <span><?= e($profile['email']) ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($profile['phone'])): ?>
+                                    <span><?= e($profile['phone']) ?></span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span>Devise : <strong class="text-slate-700"><?= e($profile['default_currency']) ?></strong></span>
+                                <span>TVA par défaut : <strong class="text-slate-700"><?= e(number_format((float) $profile['default_tax_rate'], 2, ',', ' ')) ?> %</strong></span>
+                            <?php endif; ?>
                             <?php if (!empty($profile['city'])): ?>
                                 <span><?= e($profile['city']) ?></span>
                             <?php endif; ?>

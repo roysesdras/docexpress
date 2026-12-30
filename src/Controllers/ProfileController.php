@@ -88,7 +88,7 @@ final class ProfileController
         $data['phone'] = Validator::normalizePhone($data['phone']);
 
         try {
-            $data['logo_path'] = $this->handleUpload('logo');
+            $data['logo_path'] = $data['profile_type'] === 'professional' ? $this->handleUpload('logo') : null;
             $data['signature_path'] = $this->handleUpload('signature');
         } catch (RuntimeException $e) {
             Session::flash('error', $e->getMessage());
@@ -100,7 +100,8 @@ final class ProfileController
         }
 
         $this->profiles->create($userId, $data);
-        Session::flash('success', 'Profil professionnel créé avec succès.');
+        $label = $data['profile_type'] === 'personal' ? 'Profil personnel' : 'Profil professionnel';
+        Session::flash('success', $label . ' créé avec succès.');
         return Response::redirect('/profiles');
     }
 
@@ -157,14 +158,19 @@ final class ProfileController
         $signaturePath = $existing['signature_path'] ?? null;
 
         try {
-            if ($request->input('remove_logo') === '1') {
+            if ($data['profile_type'] === 'personal') {
                 $this->storage->deleteLogo($logoPath);
                 $logoPath = null;
-            }
-            $newLogo = $this->handleUpload('logo');
-            if ($newLogo !== null) {
-                $this->storage->deleteLogo($logoPath);
-                $logoPath = $newLogo;
+            } else {
+                if ($request->input('remove_logo') === '1') {
+                    $this->storage->deleteLogo($logoPath);
+                    $logoPath = null;
+                }
+                $newLogo = $this->handleUpload('logo');
+                if ($newLogo !== null) {
+                    $this->storage->deleteLogo($logoPath);
+                    $logoPath = $newLogo;
+                }
             }
 
             if ($request->input('remove_signature') === '1') {
@@ -185,7 +191,8 @@ final class ProfileController
         $data['signature_path'] = $signaturePath;
 
         $this->profiles->update($id, $userId, $data);
-        Session::flash('success', 'Profil professionnel mis à jour.');
+        $label = $data['profile_type'] === 'personal' ? 'Profil personnel' : 'Profil professionnel';
+        Session::flash('success', $label . ' mis à jour.');
         return Response::redirect('/profiles');
     }
 
@@ -265,27 +272,39 @@ final class ProfileController
      */
     private function extractFormData(Request $request): array
     {
+        $profileType = (string) $request->input('profile_type', 'professional');
+        if (!in_array($profileType, ['professional', 'personal'], true)) {
+            $profileType = 'professional';
+        }
+        $isPersonal = $profileType === 'personal';
+
         $color = trim((string) $request->input('primary_color', '#065F46'));
         if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
             $color = '#065F46';
         }
 
         $taxRate = (string) $request->input('default_tax_rate', '0');
-        $taxValue = is_numeric($taxRate) ? max(0.0, min(100.0, (float) $taxRate)) : 0.0;
+        $taxValue = !$isPersonal && is_numeric($taxRate) ? max(0.0, min(100.0, (float) $taxRate)) : 0.0;
+
+        $defaultCurrency = strtoupper(trim((string) $request->input('default_currency', (string) config('app.default_currency', 'XOF'))));
+        if ($isPersonal || !in_array($defaultCurrency, self::CURRENCIES, true)) {
+            $defaultCurrency = (string) config('app.default_currency', 'XOF');
+        }
 
         return [
+            'profile_type' => $profileType,
             'profile_name' => trim((string) $request->input('profile_name', '')),
             'company_name' => trim((string) $request->input('company_name', '')),
             'tagline' => $this->nullableString($request->input('tagline')),
             'email' => $this->nullableString($request->input('email')),
             'phone' => $this->nullableString($request->input('phone')),
-            'website' => $this->nullableString($request->input('website')),
+            'website' => $isPersonal ? null : $this->nullableString($request->input('website')),
             'address' => $this->nullableString($request->input('address')),
             'city' => $this->nullableString($request->input('city')),
             'country' => $this->nullableString($request->input('country')),
-            'tax_id' => $this->nullableString($request->input('tax_id')),
-            'legal_notice' => $this->nullableString($request->input('legal_notice')),
-            'default_currency' => strtoupper(trim((string) $request->input('default_currency', (string) config('app.default_currency', 'XOF')))),
+            'tax_id' => $isPersonal ? null : $this->nullableString($request->input('tax_id')),
+            'legal_notice' => $isPersonal ? null : $this->nullableString($request->input('legal_notice')),
+            'default_currency' => $defaultCurrency,
             'default_tax_rate' => $taxValue,
             'primary_color' => strtoupper($color),
             'is_default' => $request->input('is_default') === '1' ? 1 : 0,
@@ -298,6 +317,7 @@ final class ProfileController
     private function rules(): array
     {
         return [
+            'profile_type' => 'required|in:professional,personal',
             'profile_name' => 'required|min:2|max:120',
             'company_name' => 'required|min:2|max:180',
             'email' => 'email|max:190',
