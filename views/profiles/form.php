@@ -55,7 +55,7 @@ $isPersonal = $profileType === 'personal';
                     <?= $isPersonal ? 'Nom et prénom *' : 'Raison sociale affichée *' ?>
                 </label>
                 <input type="text" id="company_name" name="company_name" value="<?= $val('company_name') ?>" required
-                       placeholder="<?= $isPersonal ? 'ex. Esdras Kouledji' : 'ex. DigiRoys SARL' ?>"
+                       placeholder="<?= $isPersonal ? 'ex. Awa Koné' : 'ex. DigiRoys SARL' ?>"
                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
             </div>
             <div class="sm:col-span-2">
@@ -249,7 +249,7 @@ $isPersonal = $profileType === 'personal';
                 companyNameLabel.textContent = isPersonal ? 'Nom et prénom *' : 'Raison sociale affichée *';
             }
             if (companyNameInput) {
-                companyNameInput.placeholder = isPersonal ? 'ex. Esdras Kouledji' : 'ex. DigiRoys SARL';
+                companyNameInput.placeholder = isPersonal ? 'ex. Awa Koné' : 'ex. DigiRoys SARL';
             }
             if (taglineLabel) {
                 taglineLabel.textContent = isPersonal ? 'Statut ou titre (optionnel)' : 'Slogan ou activité (optionnel)';

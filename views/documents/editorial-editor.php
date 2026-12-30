@@ -124,7 +124,7 @@ $senderAddressVal = array_key_exists('sender_address', $payload)
                 <div>
                     <label for="sender_name" class="block text-xs font-medium text-slate-700 mb-1">Nom complet ou structure *</label>
                     <input type="text" id="sender_name" name="sender_name" value="<?= e($senderNameVal) ?>" required
-                           placeholder="ex. Esdras Kouledji ou DigiRoys SARL"
+                           placeholder="ex. Awa Koné ou DigiRoys SARL"
                            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
                 </div>
 
