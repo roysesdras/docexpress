@@ -217,7 +217,7 @@ final class WordExportService
         ]);
 
         $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
-        $orgName = trim((string) ($payload['recipient_name'] ?? '')) ?: (string) ($issuer['company_name'] ?? 'Organisation');
+        $orgName = trim((string) ($payload['recipient_name'] ?? ''));
         $meetingType = trim((string) ($payload['meeting_type'] ?? 'Réunion officielle'));
         $location = trim((string) ($payload['location'] ?? ($issuer['city'] ?? '')));
         $startTime = trim((string) ($payload['start_time'] ?? ''));
@@ -235,19 +235,20 @@ final class WordExportService
         if (!empty($issuer['logo_path'])) {
             $resolved = $this->storage->resolveLogo((string) $issuer['logo_path']);
             if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
-                $section->addImage($resolved['path'], ['height' => 44]);
+                $section->addImage($resolved['path'], ['height' => 44, 'alignment' => Jc::CENTER]);
             }
         }
 
-        $section->addText($orgName, ['bold' => true, 'size' => 13, 'color' => '0F172A'], ['spaceAfter' => 40]);
-        $section->addText('PROCÈS-VERBAL (' . $ref . ')', ['bold' => true, 'size' => 16, 'color' => $primaryHex], ['spaceAfter' => 40]);
-        $section->addText($meetingType, ['bold' => true, 'size' => 11, 'color' => '334155'], ['spaceAfter' => 140]);
+        $section->addText('PROCÈS-VERBAL', ['bold' => true, 'size' => 17, 'color' => $primaryHex], ['alignment' => Jc::CENTER, 'spaceAfter' => 40]);
+        $section->addText($meetingType, ['bold' => true, 'size' => 11, 'color' => '334155'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20]);
+        $section->addText('Réf. ' . $ref, ['size' => 9, 'color' => '64748B'], ['alignment' => Jc::CENTER, 'spaceAfter' => 160]);
 
         $titleRun = $section->addTextRun(['spaceAfter' => 140]);
         $titleRun->addText('Objet : ', ['bold' => true, 'size' => 12]);
         $titleRun->addText((string) ($document['title'] ?? ''), ['bold' => true, 'size' => 12]);
 
         $metaLines = array_filter([
+            $orgName !== '' ? 'Organisation / Instance : ' . $orgName : null,
             'Date : ' . $dateStr,
             $location !== '' ? 'Lieu : ' . $location : null,
             ($startTime !== '' || $endTime !== '') ? 'Horaires : ' . trim(($startTime !== '' ? 'de ' . $startTime : '') . ($endTime !== '' ? ' à ' . $endTime : '')) : null,
@@ -293,6 +294,17 @@ final class WordExportService
         $section->addTextBreak(1);
         $section->addText('DÉROULEMENT DES DÉBATS ET DÉCISIONS', ['bold' => true, 'size' => 10.5, 'color' => $primaryHex], ['spaceAfter' => 80]);
 
+        $isPointHeading = static function (string $line): bool {
+            $line = trim($line);
+            if ($line === '' || mb_strlen($line) > 140) {
+                return false;
+            }
+            if (preg_match('/^(\d+[\.\)]\s+|[IVX]+[\.\)]\s+|Point\s+\d+\s*[:\-\.]?\s+|Résolution\s+\d+\s*[:\-\.]?\s+)/iu', $line)) {
+                return !str_ends_with($line, '.');
+            }
+            return false;
+        };
+
         $body = trim((string) ($payload['body'] ?? ''));
         foreach (preg_split("/\R{2,}/", $body) ?: [] as $paragraph) {
             $clean = trim($paragraph);
@@ -300,6 +312,13 @@ final class WordExportService
                 continue;
             }
             $lines = preg_split("/\R/", $clean) ?: [$clean];
+            if (count($lines) === 1 && $isPointHeading($lines[0])) {
+                $section->addText($lines[0], ['bold' => true, 'size' => 10.5, 'color' => '0F172A'], ['spaceBefore' => 140, 'spaceAfter' => 60, 'keepNext' => true]);
+                continue;
+            }
+            if (count($lines) > 1 && $isPointHeading($lines[0])) {
+                $section->addText(array_shift($lines), ['bold' => true, 'size' => 10.5, 'color' => '0F172A'], ['spaceBefore' => 140, 'spaceAfter' => 60, 'keepNext' => true]);
+            }
             $run = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
             foreach ($lines as $idx => $line) {
                 if ($idx > 0) {

@@ -73,7 +73,11 @@ $senderCityVal = array_key_exists('sender_city', $payload)
             'Autre réunion officielle',
         ];
         $selectedMeetingType = (string) ($payload['meeting_type'] ?? 'Assemblée générale ordinaire');
-        $pvOrgName = trim((string) ($payload['recipient_name'] ?? '')) ?: (string) ($activeProfile['company_name'] ?? '');
+        $isActivePersonal = (($activeProfile['profile_type'] ?? 'professional') === 'personal');
+        $pvOrgName = trim((string) ($payload['recipient_name'] ?? ''));
+        if ($pvOrgName === '' && !$isActivePersonal) {
+            $pvOrgName = (string) ($activeProfile['company_name'] ?? '');
+        }
         $pvPresident = (string) ($payload['president_name'] ?? ($payload['recipient_role'] ?? ''));
         $pvSecretary = (string) ($payload['secretary_name'] ?? ($payload['recipient_address'] ?? ''));
         ?>
@@ -108,6 +112,7 @@ $senderCityVal = array_key_exists('sender_city', $payload)
                             class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none">
                         <?php foreach ($profiles as $p): ?>
                             <option value="<?= (int) $p['id'] ?>"
+                                    data-type="<?= e($p['profile_type'] ?? 'professional') ?>"
                                     data-name="<?= e($p['company_name'] ?? '') ?>"
                                     data-city="<?= e($p['city'] ?? '') ?>"
                                     <?= (string) $selectedProfileId === (string) $p['id'] ? 'selected' : '' ?>>
@@ -496,7 +501,9 @@ $senderCityVal = array_key_exists('sender_city', $payload)
                 const opt = profileSelect.options[profileSelect.selectedIndex];
                 if (!opt) return;
                 if (isPv) {
-                    if (recipientNameEl && opt.dataset.name) recipientNameEl.value = opt.dataset.name;
+                    if (recipientNameEl && opt.dataset.type !== 'personal' && opt.dataset.name) {
+                        recipientNameEl.value = opt.dataset.name;
+                    }
                     if (locationEl && opt.dataset.city) locationEl.value = opt.dataset.city;
                 } else {
                     if (senderNameEl) senderNameEl.value = opt.dataset.name || '';
