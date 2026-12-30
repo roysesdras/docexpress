@@ -33,6 +33,8 @@ final class WordExportService
         $isFormalLetter = in_array($docType->type(), ['internship_letter', 'job_letter', 'admin_letter'], true);
         if ($isFormalLetter) {
             $this->buildFormalLetterSection($phpWord, $document, $issuer, $client);
+        } elseif ($docType->type() === 'minutes_pv') {
+            $this->buildMinutesPvSection($phpWord, $document, $issuer, $client);
         } else {
             $this->buildEditorialSection($phpWord, $document, $issuer, $client, $docType);
         }
@@ -186,6 +188,145 @@ final class WordExportService
                 $section->addImage($resolved['path'], ['height' => 48, 'alignment' => Jc::END]);
             }
         }
+
+        if (!empty($issuer['legal_notice'])) {
+            $footer = $section->addFooter();
+            $footer->addText((string) $issuer['legal_notice'], ['size' => 8, 'color' => '64748B'], ['alignment' => Jc::CENTER]);
+        }
+    }
+
+    /**
+     * Mise en page officielle pour les Procès-verbaux (PV).
+     *
+     * @param array<string, mixed> $document
+     * @param array<string, mixed>|null $issuer
+     * @param array<string, mixed>|null $client
+     */
+    private function buildMinutesPvSection(PhpWord $phpWord, array $document, ?array $issuer, ?array $client): void
+    {
+        $primaryHex = ltrim((string) ($issuer['primary_color'] ?? '#065F46'), '#');
+        if (!preg_match('/^[0-9A-Fa-f]{6}$/', $primaryHex)) {
+            $primaryHex = '065F46';
+        }
+
+        $section = $phpWord->addSection([
+            'marginTop' => 800,
+            'marginBottom' => 900,
+            'marginLeft' => 700,
+            'marginRight' => 700,
+        ]);
+
+        $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
+        $orgName = trim((string) ($payload['recipient_name'] ?? '')) ?: (string) ($issuer['company_name'] ?? 'Organisation');
+        $meetingType = trim((string) ($payload['meeting_type'] ?? 'Réunion officielle'));
+        $location = trim((string) ($payload['location'] ?? ($issuer['city'] ?? '')));
+        $startTime = trim((string) ($payload['start_time'] ?? ''));
+        $endTime = trim((string) ($payload['end_time'] ?? ''));
+        $presidentName = trim((string) ($payload['president_name'] ?? ($payload['recipient_role'] ?? '')));
+        $secretaryName = trim((string) ($payload['secretary_name'] ?? ($payload['recipient_address'] ?? '')));
+        $quorumInfo = trim((string) ($payload['quorum_info'] ?? ''));
+        $participants = trim((string) ($payload['participants'] ?? ''));
+        $absents = trim((string) ($payload['absents'] ?? ''));
+        $proxies = trim((string) ($payload['proxies'] ?? ''));
+        $agenda = trim((string) ($payload['agenda'] ?? ''));
+        $ref = !empty($document['reference']) ? (string) $document['reference'] : 'BROUILLON';
+        $dateStr = $this->formatFrenchDate($document['issued_at'] ?? null);
+
+        if (!empty($issuer['logo_path'])) {
+            $resolved = $this->storage->resolveLogo((string) $issuer['logo_path']);
+            if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
+                $section->addImage($resolved['path'], ['height' => 44]);
+            }
+        }
+
+        $section->addText($orgName, ['bold' => true, 'size' => 13, 'color' => '0F172A'], ['spaceAfter' => 40]);
+        $section->addText('PROCÈS-VERBAL (' . $ref . ')', ['bold' => true, 'size' => 16, 'color' => $primaryHex], ['spaceAfter' => 40]);
+        $section->addText($meetingType, ['bold' => true, 'size' => 11, 'color' => '334155'], ['spaceAfter' => 140]);
+
+        $titleRun = $section->addTextRun(['spaceAfter' => 140]);
+        $titleRun->addText('Objet : ', ['bold' => true, 'size' => 12]);
+        $titleRun->addText((string) ($document['title'] ?? ''), ['bold' => true, 'size' => 12]);
+
+        $metaLines = array_filter([
+            'Date : ' . $dateStr,
+            $location !== '' ? 'Lieu : ' . $location : null,
+            ($startTime !== '' || $endTime !== '') ? 'Horaires : ' . trim(($startTime !== '' ? 'de ' . $startTime : '') . ($endTime !== '' ? ' à ' . $endTime : '')) : null,
+            $quorumInfo !== '' ? 'Quorum : ' . $quorumInfo : null,
+            $presidentName !== '' ? 'Président de séance : ' . $presidentName : null,
+            $secretaryName !== '' ? 'Secrétaire de séance : ' . $secretaryName : null,
+        ]);
+        foreach ($metaLines as $line) {
+            $section->addText($line, ['size' => 10, 'color' => '334155'], ['spaceAfter' => 40]);
+        }
+
+        if ($participants !== '' || $absents !== '' || $proxies !== '') {
+            $section->addTextBreak(1);
+            $section->addText('FEUILLE DE PRÉSENCE ET PARTICIPANTS', ['bold' => true, 'size' => 10.5, 'color' => $primaryHex], ['spaceAfter' => 60]);
+            if ($participants !== '') {
+                $r = $section->addTextRun(['spaceAfter' => 50]);
+                $r->addText('Présents : ', ['bold' => true, 'size' => 10]);
+                $r->addText($participants, ['size' => 10]);
+            }
+            if ($absents !== '') {
+                $r = $section->addTextRun(['spaceAfter' => 50]);
+                $r->addText('Absents : ', ['bold' => true, 'size' => 10]);
+                $r->addText($absents, ['size' => 10]);
+            }
+            if ($proxies !== '') {
+                $r = $section->addTextRun(['spaceAfter' => 50]);
+                $r->addText('Procurations : ', ['bold' => true, 'size' => 10]);
+                $r->addText($proxies, ['size' => 10]);
+            }
+        }
+
+        if ($agenda !== '') {
+            $section->addTextBreak(1);
+            $section->addText('ORDRE DU JOUR', ['bold' => true, 'size' => 10.5, 'color' => $primaryHex], ['spaceAfter' => 60]);
+            foreach (preg_split("/\R/", $agenda) ?: [$agenda] as $aLine) {
+                $aLine = trim($aLine);
+                if ($aLine !== '') {
+                    $section->addText($aLine, ['size' => 10, 'color' => '1E293B'], ['spaceAfter' => 40]);
+                }
+            }
+        }
+
+        $section->addTextBreak(1);
+        $section->addText('DÉROULEMENT DES DÉBATS ET DÉCISIONS', ['bold' => true, 'size' => 10.5, 'color' => $primaryHex], ['spaceAfter' => 80]);
+
+        $body = trim((string) ($payload['body'] ?? ''));
+        foreach (preg_split("/\R{2,}/", $body) ?: [] as $paragraph) {
+            $clean = trim($paragraph);
+            if ($clean === '') {
+                continue;
+            }
+            $lines = preg_split("/\R/", $clean) ?: [$clean];
+            $run = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
+            foreach ($lines as $idx => $line) {
+                if ($idx > 0) {
+                    $run->addTextBreak();
+                }
+                $run->addText($line, ['size' => 10.5, 'color' => '111827']);
+            }
+        }
+
+        $section->addTextBreak(1);
+        $section->addText(
+            'Fait ' . ($location !== '' ? 'à ' . $location . ', ' : '') . 'le ' . $dateStr . ($endTime !== '' ? ' (séance levée à ' . $endTime . ')' : '') . '.',
+            ['italic' => true, 'size' => 10, 'color' => '334155'],
+            ['spaceAfter' => 180]
+        );
+
+        $sigTable = $section->addTable(['borderSize' => 6, 'borderColor' => 'CBD5E1', 'cellMargin' => 120]);
+        $sigTable->addRow();
+        $cellLeft = $sigTable->addCell(4800);
+        $cellLeft->addText('LE PRÉSIDENT DE SÉANCE', ['bold' => true, 'size' => 9, 'color' => '475569'], ['spaceAfter' => 40]);
+        $cellLeft->addText($presidentName !== '' ? $presidentName : '______________________', ['bold' => true, 'size' => 10.5]);
+        $cellLeft->addTextBreak(2);
+
+        $cellRight = $sigTable->addCell(4800);
+        $cellRight->addText('LE SECRÉTAIRE DE SÉANCE', ['bold' => true, 'size' => 9, 'color' => '475569'], ['spaceAfter' => 40]);
+        $cellRight->addText($secretaryName !== '' ? $secretaryName : '______________________', ['bold' => true, 'size' => 10.5]);
+        $cellRight->addTextBreak(2);
 
         if (!empty($issuer['legal_notice'])) {
             $footer = $section->addFooter();

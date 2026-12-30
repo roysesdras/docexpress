@@ -45,18 +45,23 @@ final class DocumentWriterService
         }
 
         $isFormalLetter = in_array($docType->type(), ['internship_letter', 'job_letter', 'admin_letter'], true);
+        $isPv = $docType->type() === 'minutes_pv';
 
         $systemRules = [
             'Tu es un rédacteur professionnel francophone.',
             'Rédige uniquement le corps du document demandé, en français clair, formel et directement exploitable.',
             'Règles strictes :',
-            '- N\'invente jamais de chiffres, dates ou noms absents du contexte.',
+            '- N\'invente jamais de chiffres, dates, résultats de votes ou noms absents du contexte.',
             '- N\'utilise aucun emoji ni aucun tiret cadratin.',
             '- Ne mets pas de balises Markdown (pas de **, pas de #). Utilise des paragraphes nets et des tirets simples si besoin.',
         ];
         if ($isFormalLetter) {
             $systemRules[] = '- Ne répète jamais les coordonnées de l\'émetteur, ni celles du destinataire, ni la ligne Objet, ni le lieu et la date, ni le nom de signature en bas : ils sont déjà placés automatiquement sur la lettre.';
             $systemRules[] = '- Commence directement par la formule d\'appel (ex. Madame, Monsieur,) et termine par la formule de politesse finale.';
+        } elseif ($isPv) {
+            $systemRules[] = '- Adopte un ton strictement neutre, fidèle et objectif à valeur probante (sans jugement ni opinion personnelle).';
+            $systemRules[] = '- Ne répète pas le bloc en-tête, ni la liste complète des présents/absents, ni les signatures en bas : ils sont déjà générés automatiquement dans le modèle officiel du PV.';
+            $systemRules[] = '- Structure le texte clairement : 1. Ouverture de la séance et constatation du quorum, 2. Examen point par point de l\'ordre du jour (résumé des débats, résolutions adoptées et résultats exacts des votes s\'ils sont fournis), 3. Clôture de la séance.';
         }
 
         $systemPrompt = implode("\n", $systemRules);
@@ -64,11 +69,31 @@ final class DocumentWriterService
         $lines = [
             'Type de document : ' . $docType->label(),
             'Objet : ' . ($context['title'] ?? ''),
-            'Destinataire : ' . ($context['recipient_name'] ?? 'Non précisé'),
+            'Destinataire / Organisation : ' . ($context['recipient_name'] ?? 'Non précisé'),
             'Ton souhaité : ' . ($context['tone'] ?? 'Formel et professionnel'),
-            'Points clés / contexte fournis :',
-            (string) ($context['key_points'] ?? ''),
         ];
+        if ($isPv) {
+            foreach ([
+                'meeting_type' => 'Type de réunion',
+                'location' => 'Lieu',
+                'start_time' => 'Heure d\'ouverture',
+                'end_time' => 'Heure de clôture',
+                'president_name' => 'Président de séance',
+                'secretary_name' => 'Secrétaire de séance',
+                'quorum_info' => 'Quorum',
+                'participants' => 'Présents',
+                'absents' => 'Absents',
+                'proxies' => 'Procurations',
+                'agenda' => 'Ordre du jour',
+            ] as $field => $label) {
+                $val = trim((string) ($context[$field] ?? ''));
+                if ($val !== '') {
+                    $lines[] = $label . ' : ' . $val;
+                }
+            }
+        }
+        $lines[] = 'Points clés / notes de séance fournis :';
+        $lines[] = (string) ($context['key_points'] ?? '');
         if (!empty($context['existing_body'])) {
             $lines[] = 'Texte existant à améliorer :';
             $lines[] = (string) $context['existing_body'];

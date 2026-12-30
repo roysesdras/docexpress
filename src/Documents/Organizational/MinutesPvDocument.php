@@ -14,7 +14,7 @@ final class MinutesPvDocument implements DocumentTypeInterface
     public function category(): string { return 'organizational'; }
     public function level(): string { return 'ai_assisted'; }
     public function prefix(): string { return 'PV'; }
-    public function pdfTemplate(): string { return 'administrative/editorial'; }
+    public function pdfTemplate(): string { return 'administrative/pv'; }
     public function convertibleTo(): ?string { return null; }
     public function conversionLabel(): ?string { return null; }
     public function supportsWord(): bool { return true; }
