@@ -87,7 +87,7 @@ $isPointHeading = static function (string $line): bool {
             border-collapse: collapse;
         }
         .pv-header {
-            text-align: center;
+            text-align: right;
             border-bottom: 2px solid <?= e($primaryColor) ?>;
             padding-bottom: 10px;
             margin-bottom: 14px;

@@ -235,13 +235,13 @@ final class WordExportService
         if (!empty($issuer['logo_path'])) {
             $resolved = $this->storage->resolveLogo((string) $issuer['logo_path']);
             if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
-                $section->addImage($resolved['path'], ['height' => 44, 'alignment' => Jc::CENTER]);
+                $section->addImage($resolved['path'], ['height' => 44, 'alignment' => Jc::END]);
             }
         }
 
-        $section->addText('PROCÈS-VERBAL', ['bold' => true, 'size' => 17, 'color' => $primaryHex], ['alignment' => Jc::CENTER, 'spaceAfter' => 40]);
-        $section->addText($meetingType, ['bold' => true, 'size' => 11, 'color' => '334155'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20]);
-        $section->addText('Réf. ' . $ref, ['size' => 9, 'color' => '64748B'], ['alignment' => Jc::CENTER, 'spaceAfter' => 160]);
+        $section->addText('PROCÈS-VERBAL', ['bold' => true, 'size' => 17, 'color' => $primaryHex], ['alignment' => Jc::END, 'spaceAfter' => 40]);
+        $section->addText($meetingType, ['bold' => true, 'size' => 11, 'color' => '334155'], ['alignment' => Jc::END, 'spaceAfter' => 20]);
+        $section->addText('Réf. ' . $ref, ['size' => 9, 'color' => '64748B'], ['alignment' => Jc::END, 'spaceAfter' => 160]);
 
         $titleRun = $section->addTextRun(['spaceAfter' => 140]);
         $titleRun->addText('Objet : ', ['bold' => true, 'size' => 12]);
