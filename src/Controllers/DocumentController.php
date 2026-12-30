@@ -541,6 +541,10 @@ final class DocumentController
             $title = trim((string) $request->input('title', '')) ?: $docType->label();
             $issuedAt = trim((string) $request->input('issued_at', date('Y-m-d')));
             $payload = [
+                'sender_name' => trim((string) $request->input('sender_name', '')),
+                'sender_phone' => trim((string) $request->input('sender_phone', '')),
+                'sender_email' => trim((string) $request->input('sender_email', '')),
+                'sender_address' => trim((string) $request->input('sender_address', '')),
                 'recipient_name' => trim((string) $request->input('recipient_name', '')),
                 'recipient_role' => trim((string) $request->input('recipient_role', '')),
                 'recipient_address' => trim((string) $request->input('recipient_address', '')),

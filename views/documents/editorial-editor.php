@@ -3,6 +3,37 @@ $isEdit = $document !== null && !empty($document['uuid']);
 $payload = $document['payload'] ?? [];
 $selectedProfileId = $document['business_profile_id'] ?? ($defaultProfile['id'] ?? null);
 $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
+
+$activeProfile = $defaultProfile;
+foreach ($profiles as $p) {
+    if ((string) $p['id'] === (string) $selectedProfileId) {
+        $activeProfile = $p;
+        break;
+    }
+}
+
+$defaultCityCountry = trim(
+    ($activeProfile['city'] ?? '')
+    . (!empty($activeProfile['city']) && !empty($activeProfile['country']) ? ', ' : '')
+    . ($activeProfile['country'] ?? '')
+);
+$defaultSenderAddr = trim(implode(', ', array_filter([
+    trim((string) ($activeProfile['address'] ?? '')),
+    $defaultCityCountry,
+])));
+
+$senderNameVal = array_key_exists('sender_name', $payload) && trim((string) $payload['sender_name']) !== ''
+    ? (string) $payload['sender_name']
+    : (string) ($activeProfile['company_name'] ?? '');
+$senderPhoneVal = array_key_exists('sender_phone', $payload)
+    ? (string) $payload['sender_phone']
+    : (string) ($activeProfile['phone'] ?? '');
+$senderEmailVal = array_key_exists('sender_email', $payload)
+    ? (string) $payload['sender_email']
+    : (string) ($activeProfile['email'] ?? '');
+$senderAddressVal = array_key_exists('sender_address', $payload)
+    ? (string) $payload['sender_address']
+    : $defaultSenderAddr;
 ?>
 <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div>
@@ -25,9 +56,14 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
     <input type="hidden" id="submit-action-input" name="submit_action" value="draft">
     <input type="hidden" id="ai-used-input" name="ai_used" value="<?= !empty($document['ai_used']) ? '1' : '0' ?>">
 
-    <!-- En-tête du document -->
-    <div class="bg-white rounded-2xl p-6 shadow-xs">
-        <h3 class="text-base font-semibold text-slate-900 mb-4">Informations générales</h3>
+    <!-- Informations générales -->
+    <div class="bg-white rounded-2xl p-6 shadow-xs space-y-5">
+        <div>
+            <h3 class="text-base font-semibold text-slate-900">Informations générales</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Précisez l'objet, puis vérifiez les coordonnées de l'émetteur et du destinataire.</p>
+        </div>
+
+        <!-- Objet, Date, Lieu -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="sm:col-span-2">
                 <label for="title" class="block text-sm font-medium text-slate-700 mb-1">Objet du document *</label>
@@ -35,18 +71,6 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
                        value="<?= e($document['title'] ?? '') ?>" required
                        placeholder="<?= $isMeeting ? 'ex. Réunion trimestrielle du bureau' : 'ex. Demande de stage en développement web' ?>"
                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-            </div>
-
-            <div>
-                <label for="business_profile_id" class="block text-sm font-medium text-slate-700 mb-1">Profil émetteur *</label>
-                <select id="business_profile_id" name="business_profile_id" required
-                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none">
-                    <?php foreach ($profiles as $p): ?>
-                        <option value="<?= (int) $p['id'] ?>" <?= (string) $selectedProfileId === (string) $p['id'] ? 'selected' : '' ?>>
-                            <?= e($p['profile_name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
             </div>
 
             <div>
@@ -61,61 +85,136 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
                 <label for="location" class="block text-sm font-medium text-slate-700 mb-1">
                     <?= $isMeeting ? 'Lieu de la réunion' : 'Lieu / Ville' ?>
                 </label>
-                <input type="text" id="location" name="location" value="<?= e($payload['location'] ?? ($defaultProfile['city'] ?? '')) ?>"
+                <input type="text" id="location" name="location" value="<?= e($payload['location'] ?? ($activeProfile['city'] ?? '')) ?>"
                        placeholder="<?= $isMeeting ? 'ex. Salle de conférence ou En ligne' : 'ex. Cotonou' ?>"
                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
             </div>
+        </div>
 
-            <?php if ($isMeeting): ?>
-                <div>
-                    <label for="recipient_name" class="block text-sm font-medium text-slate-700 mb-1">Instance ou organisation *</label>
-                    <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>" required
-                           placeholder="ex. Assemblée générale / Bureau exécutif"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-                </div>
-
-                <div>
-                    <label for="recipient_role" class="block text-sm font-medium text-slate-700 mb-1">Président ou animateur</label>
-                    <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
-                           placeholder="ex. Awa Koné (Présidente)"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+        <!-- Deux rubriques : Émetteur & Destinataire -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-1">
+            <!-- Rubrique Émetteur -->
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 p-4 space-y-3.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
+                    <h4 class="text-xs font-semibold uppercase tracking-wide text-brand-900">Émetteur</h4>
+                    <span class="text-[11px] text-slate-400">Prérempli depuis votre profil</span>
                 </div>
 
                 <div>
-                    <label for="recipient_address" class="block text-sm font-medium text-slate-700 mb-1">Secrétaire / Rapporteur</label>
-                    <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
-                           placeholder="ex. Marc D."
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-                </div>
-
-                <div class="sm:col-span-2 lg:col-span-4">
-                    <label for="participants" class="block text-sm font-medium text-slate-700 mb-1">Participants présents *</label>
-                    <input type="text" id="participants" name="participants" value="<?= e($payload['participants'] ?? '') ?>" required
-                           placeholder="ex. Awa Koné (Présidente), Marc D. (Secrétaire), Youssef B. (Trésorier)"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-                </div>
-            <?php else: ?>
-                <div>
-                    <label for="recipient_name" class="block text-sm font-medium text-slate-700 mb-1">Destinataire (entreprise ou personne) *</label>
-                    <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>" required
-                           placeholder="ex. DigiRoys SARL ou M. Kouassi Mensah"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-                </div>
-
-                <div>
-                    <label for="recipient_role" class="block text-sm font-medium text-slate-700 mb-1">Service ou fonction (optionnel)</label>
-                    <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
-                           placeholder="ex. Direction des ressources humaines"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                    <label for="business_profile_id" class="block text-xs font-medium text-slate-700 mb-1">Profil associé *</label>
+                    <select id="business_profile_id" name="business_profile_id" required
+                            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-600 outline-none">
+                        <?php foreach ($profiles as $p):
+                            $pCity = trim(($p['city'] ?? '') . (!empty($p['city']) && !empty($p['country']) ? ', ' : '') . ($p['country'] ?? ''));
+                            $pAddr = trim(implode(', ', array_filter([trim((string) ($p['address'] ?? '')), $pCity])));
+                        ?>
+                            <option value="<?= (int) $p['id'] ?>"
+                                    data-name="<?= e($p['company_name'] ?? '') ?>"
+                                    data-phone="<?= e($p['phone'] ?? '') ?>"
+                                    data-email="<?= e($p['email'] ?? '') ?>"
+                                    data-address="<?= e($pAddr) ?>"
+                                    data-city="<?= e($p['city'] ?? '') ?>"
+                                    <?= (string) $selectedProfileId === (string) $p['id'] ? 'selected' : '' ?>>
+                                <?= e($p['profile_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
                 <div>
-                    <label for="recipient_address" class="block text-sm font-medium text-slate-700 mb-1">Adresse du destinataire (optionnel)</label>
-                    <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
-                           placeholder="ex. Cotonou, Quartier Haie Vive"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                    <label for="sender_name" class="block text-xs font-medium text-slate-700 mb-1">Nom complet ou structure *</label>
+                    <input type="text" id="sender_name" name="sender_name" value="<?= e($senderNameVal) ?>" required
+                           placeholder="ex. Esdras Kouledji ou DigiRoys SARL"
+                           class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
                 </div>
-            <?php endif; ?>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="sender_phone" class="block text-xs font-medium text-slate-700 mb-1">Téléphone</label>
+                        <input type="text" id="sender_phone" name="sender_phone" value="<?= e($senderPhoneVal) ?>"
+                               placeholder="ex. +229 01 61 41 59 76"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="sender_email" class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                        <input type="email" id="sender_email" name="sender_email" value="<?= e($senderEmailVal) ?>"
+                               placeholder="ex. nom@exemple.com"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="sender_address" class="block text-xs font-medium text-slate-700 mb-1">Adresse et ville</label>
+                    <input type="text" id="sender_address" name="sender_address" value="<?= e($senderAddressVal) ?>"
+                           placeholder="ex. Quartier Fidjrossè, Cotonou, Bénin"
+                           class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                </div>
+            </div>
+
+            <!-- Rubrique Destinataire (ou Instance pour PV / Compte rendu) -->
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 p-4 space-y-3.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
+                    <h4 class="text-xs font-semibold uppercase tracking-wide text-brand-900">
+                        <?= $isMeeting ? 'Réunion et participants' : 'Destinataire' ?>
+                    </h4>
+                    <span class="text-[11px] text-slate-400">
+                        <?= $isMeeting ? 'Organisation et intervenants' : 'Affiché en haut à droite' ?>
+                    </span>
+                </div>
+
+                <?php if ($isMeeting): ?>
+                    <div>
+                        <label for="recipient_name" class="block text-xs font-medium text-slate-700 mb-1">Instance ou organisation *</label>
+                        <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>" required
+                               placeholder="ex. Assemblée générale / Bureau exécutif"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="recipient_role" class="block text-xs font-medium text-slate-700 mb-1">Président ou animateur</label>
+                            <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
+                                   placeholder="ex. Awa Koné (Présidente)"
+                                   class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                        </div>
+
+                        <div>
+                            <label for="recipient_address" class="block text-xs font-medium text-slate-700 mb-1">Secrétaire / Rapporteur</label>
+                            <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
+                                   placeholder="ex. Marc D."
+                                   class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="participants" class="block text-xs font-medium text-slate-700 mb-1">Participants présents *</label>
+                        <textarea id="participants" name="participants" rows="2" required
+                                  placeholder="ex. Awa Koné (Présidente), Marc D. (Secrétaire), Youssef B. (Trésorier)"
+                                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none"><?= e($payload['participants'] ?? '') ?></textarea>
+                    </div>
+                <?php else: ?>
+                    <div>
+                        <label for="recipient_name" class="block text-xs font-medium text-slate-700 mb-1">Nom du destinataire ou entreprise *</label>
+                        <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>" required
+                               placeholder="ex. DigiRoys SARL ou M. le Directeur"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label for="recipient_role" class="block text-xs font-medium text-slate-700 mb-1">Service ou fonction (optionnel)</label>
+                        <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
+                               placeholder="ex. Direction des ressources humaines"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label for="recipient_address" class="block text-xs font-medium text-slate-700 mb-1">Adresse du destinataire (optionnel)</label>
+                        <textarea id="recipient_address" name="recipient_address" rows="2"
+                                  placeholder="ex. Rue 123, Quartier Haie Vive&#10;Cotonou, Bénin"
+                                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 outline-none"><?= e($payload['recipient_address'] ?? '') ?></textarea>
+                    </div>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
 
@@ -199,6 +298,13 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
 <script>
     (function () {
         const form = document.getElementById('editorial-doc-form');
+        const profileSelect = document.getElementById('business_profile_id');
+        const senderNameEl = document.getElementById('sender_name');
+        const senderPhoneEl = document.getElementById('sender_phone');
+        const senderEmailEl = document.getElementById('sender_email');
+        const senderAddrEl = document.getElementById('sender_address');
+        const locationEl = document.getElementById('location');
+
         const btnAi = document.getElementById('btn-ai-draft');
         const keyPointsEl = document.getElementById('key_points');
         const bodyEl = document.getElementById('body');
@@ -206,6 +312,18 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
         const noticeEl = document.getElementById('ai-notice');
         const aiUsedEl = document.getElementById('ai-used-input');
         const submitAction = document.getElementById('submit-action-input');
+
+        if (profileSelect) {
+            profileSelect.addEventListener('change', () => {
+                const opt = profileSelect.options[profileSelect.selectedIndex];
+                if (!opt) return;
+                if (senderNameEl) senderNameEl.value = opt.dataset.name || '';
+                if (senderPhoneEl) senderPhoneEl.value = opt.dataset.phone || '';
+                if (senderEmailEl) senderEmailEl.value = opt.dataset.email || '';
+                if (senderAddrEl) senderAddrEl.value = opt.dataset.address || '';
+                if (locationEl && opt.dataset.city) locationEl.value = opt.dataset.city;
+            });
+        }
 
         const unlockBody = () => {
             if (!bodyEl) return;

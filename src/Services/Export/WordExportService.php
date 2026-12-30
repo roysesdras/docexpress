@@ -62,10 +62,10 @@ final class WordExportService
     private function buildFormalLetterSection(PhpWord $phpWord, array $document, ?array $issuer, ?array $client): void
     {
         $section = $phpWord->addSection([
-            'marginTop' => 1020,
-            'marginBottom' => 1020,
-            'marginLeft' => 1134,
-            'marginRight' => 1134,
+            'marginTop' => 800,
+            'marginBottom' => 900,
+            'marginLeft' => 700,
+            'marginRight' => 700,
         ]);
 
         $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
@@ -74,20 +74,37 @@ final class WordExportService
             . (!empty($issuer['city']) && !empty($issuer['country']) ? ', ' : '')
             . ($issuer['country'] ?? '')
         );
+        $defaultSenderAddress = trim(implode("\n", array_filter([
+            trim((string) ($issuer['address'] ?? '')),
+            $issuerCityCountry,
+        ])));
+
+        $senderName = trim((string) ($payload['sender_name'] ?? '')) ?: (string) ($issuer['company_name'] ?? 'Émetteur');
+        $senderAddress = array_key_exists('sender_address', $payload)
+            ? trim((string) $payload['sender_address'])
+            : $defaultSenderAddress;
+        $senderPhone = array_key_exists('sender_phone', $payload)
+            ? trim((string) $payload['sender_phone'])
+            : trim((string) ($issuer['phone'] ?? ''));
+        $senderEmail = array_key_exists('sender_email', $payload)
+            ? trim((string) $payload['sender_email'])
+            : trim((string) ($issuer['email'] ?? ''));
 
         // 1. Bloc émetteur en haut à gauche
-        $section->addText((string) ($issuer['company_name'] ?? 'Émetteur'), ['bold' => true, 'size' => 11, 'color' => '111827'], ['spaceAfter' => 20]);
-        if (!empty($issuer['address'])) {
-            $section->addText((string) $issuer['address'], ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
+        $section->addText($senderName, ['bold' => true, 'size' => 11, 'color' => '111827'], ['spaceAfter' => 20]);
+        if ($senderAddress !== '') {
+            foreach (preg_split("/\R/", $senderAddress) ?: [$senderAddress] as $line) {
+                $line = trim($line);
+                if ($line !== '') {
+                    $section->addText($line, ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
+                }
+            }
         }
-        if ($issuerCityCountry !== '') {
-            $section->addText($issuerCityCountry, ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
+        if ($senderPhone !== '') {
+            $section->addText($senderPhone, ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
         }
-        if (!empty($issuer['phone'])) {
-            $section->addText((string) $issuer['phone'], ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 20]);
-        }
-        if (!empty($issuer['email'])) {
-            $section->addText((string) $issuer['email'], ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 120]);
+        if ($senderEmail !== '') {
+            $section->addText($senderEmail, ['size' => 10.5, 'color' => '111827'], ['spaceAfter' => 120]);
         }
 
         // 2. Bloc destinataire aligné à droite en dessous
@@ -157,16 +174,16 @@ final class WordExportService
             }
         }
 
-        // 6. Signature décalée à droite
+        // 6. Signature alignée à droite
         $section->addTextBreak(1);
-        $sigStyle = ['indentation' => ['left' => 5200], 'spaceAfter' => 60];
-        $section->addText((string) ($issuer['company_name'] ?? ''), ['bold' => true, 'size' => 11, 'color' => '111827'], $sigStyle);
+        $sigStyle = ['alignment' => Jc::END, 'spaceAfter' => 60];
+        $section->addText($senderName, ['bold' => true, 'size' => 11, 'color' => '111827'], $sigStyle);
 
         $hasSig = false;
         if (!empty($issuer['signature_path'])) {
             $resolved = $this->storage->resolveLogo((string) $issuer['signature_path']);
             if ($resolved !== null && in_array($resolved['mime'], ['image/png', 'image/jpeg'], true)) {
-                $section->addImage($resolved['path'], ['height' => 48, 'marginLeft' => 260]);
+                $section->addImage($resolved['path'], ['height' => 48, 'alignment' => Jc::END]);
                 $hasSig = true;
             }
         }

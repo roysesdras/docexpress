@@ -14,6 +14,28 @@ declare(strict_types=1);
 $payload = is_array($document['payload'] ?? null) ? $document['payload'] : [];
 $refDisplay = !empty($document['reference']) ? (string) $document['reference'] : 'BROUILLON';
 $bodyText = (string) ($payload['body'] ?? '');
+
+$issuerCityCountry = trim(
+    ($issuer['city'] ?? '')
+    . (!empty($issuer['city']) && !empty($issuer['country']) ? ', ' : '')
+    . ($issuer['country'] ?? '')
+);
+$defaultSenderAddress = trim(implode("\n", array_filter([
+    trim((string) ($issuer['address'] ?? '')),
+    $issuerCityCountry,
+])));
+
+$senderName = trim((string) ($payload['sender_name'] ?? '')) ?: (string) ($issuer['company_name'] ?? 'Émetteur');
+$senderAddress = array_key_exists('sender_address', $payload)
+    ? trim((string) $payload['sender_address'])
+    : $defaultSenderAddress;
+$senderPhone = array_key_exists('sender_phone', $payload)
+    ? trim((string) $payload['sender_phone'])
+    : trim((string) ($issuer['phone'] ?? ''));
+$senderEmail = array_key_exists('sender_email', $payload)
+    ? trim((string) $payload['sender_email'])
+    : trim((string) ($issuer['email'] ?? ''));
+
 $recipientName = trim((string) ($payload['recipient_name'] ?? ($client['name'] ?? '')));
 $recipientRole = trim((string) ($payload['recipient_role'] ?? ''));
 $recipientAddress = trim((string) ($payload['recipient_address'] ?? ($client['address'] ?? '')));
@@ -37,12 +59,6 @@ $formatFrenchDate = static function (?string $date): string {
 
 $dateDisplay = $formatFrenchDate($document['issued_at'] ?? null);
 
-$issuerCityCountry = trim(
-    ($issuer['city'] ?? '')
-    . (!empty($issuer['city']) && !empty($issuer['country']) ? ', ' : '')
-    . ($issuer['country'] ?? '')
-);
-
 $formattedRole = $recipientRole;
 if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $formattedRole)) {
     $formattedRole = "À l'attention de " . $formattedRole;
@@ -55,7 +71,7 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
     <title><?= e($docLabel . ' ' . $refDisplay) ?></title>
     <style>
         @page {
-            margin: 18mm 20mm 18mm 20mm;
+            margin: 14mm 12mm 16mm 12mm;
         }
         body {
             font-family: DejaVu Sans, sans-serif;
@@ -68,7 +84,7 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         .sender-block {
             width: 55%;
             text-align: left;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             line-height: 1.42;
         }
         .sender-name {
@@ -78,8 +94,8 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         .recipient-block {
             width: 100%;
             text-align: right;
-            margin-top: 6px;
-            margin-bottom: 28px;
+            margin-top: 4px;
+            margin-bottom: 24px;
             line-height: 1.42;
         }
         .recipient-name {
@@ -88,12 +104,12 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         }
         .subject-line {
             text-align: left;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             color: #0f172a;
         }
         .date-line {
             text-align: left;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
             color: #111827;
         }
         .body-content {
@@ -109,14 +125,9 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         .body-content p.no-indent {
             text-indent: 0;
         }
-        .sig-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 26px;
-        }
-        .sig-table td {
-            padding: 0;
-            vertical-align: top;
+        .sig-block {
+            margin-top: 28px;
+            text-align: right;
         }
         .sig-name {
             font-weight: bold;
@@ -142,18 +153,15 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
 </head>
 <body>
     <div class="sender-block">
-        <div class="sender-name"><?= e($issuer['company_name'] ?? 'Émetteur') ?></div>
-        <?php if (!empty($issuer['address'])): ?>
-            <div><?= nl2br(e($issuer['address'])) ?></div>
+        <div class="sender-name"><?= e($senderName) ?></div>
+        <?php if ($senderAddress !== ''): ?>
+            <div><?= nl2br(e($senderAddress)) ?></div>
         <?php endif; ?>
-        <?php if ($issuerCityCountry !== ''): ?>
-            <div><?= e($issuerCityCountry) ?></div>
+        <?php if ($senderPhone !== ''): ?>
+            <div><?= e($senderPhone) ?></div>
         <?php endif; ?>
-        <?php if (!empty($issuer['phone'])): ?>
-            <div><?= e($issuer['phone']) ?></div>
-        <?php endif; ?>
-        <?php if (!empty($issuer['email'])): ?>
-            <div><?= e($issuer['email']) ?></div>
+        <?php if ($senderEmail !== ''): ?>
+            <div><?= e($senderEmail) ?></div>
         <?php endif; ?>
     </div>
 
@@ -193,19 +201,14 @@ if ($formattedRole !== '' && !preg_match('/^[àa]\s+l[\'’]attention/iu', $form
         <?php endforeach; ?>
     </div>
 
-    <table class="sig-table">
-        <tr>
-            <td style="width: 58%;"></td>
-            <td style="width: 42%; text-align: left;">
-                <div class="sig-name"><?= e($issuer['company_name'] ?? '') ?></div>
-                <?php if ($signatureDataUri !== null): ?>
-                    <div><img src="<?= $signatureDataUri ?>" alt="Signature" class="sig-img"></div>
-                <?php else: ?>
-                    <div style="color: #64748b; font-size: 9pt; margin-top: 4px;">Signature</div>
-                <?php endif; ?>
-            </td>
-        </tr>
-    </table>
+    <div class="sig-block">
+        <div class="sig-name"><?= e($senderName) ?></div>
+        <?php if ($signatureDataUri !== null): ?>
+            <div><img src="<?= $signatureDataUri ?>" alt="Signature" class="sig-img"></div>
+        <?php else: ?>
+            <div style="color: #64748b; font-size: 9pt; margin-top: 4px;">Signature</div>
+        <?php endif; ?>
+    </div>
 
     <?php if (!empty($issuer['legal_notice'])): ?>
         <div class="legal-footer"><?= nl2br(e($issuer['legal_notice'])) ?></div>
