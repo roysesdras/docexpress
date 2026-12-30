@@ -50,46 +50,69 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
             </div>
 
             <div>
-                <label for="issued_at" class="block text-sm font-medium text-slate-700 mb-1">Date</label>
+                <label for="issued_at" class="block text-sm font-medium text-slate-700 mb-1">
+                    <?= $isMeeting ? 'Date de la réunion' : 'Date' ?>
+                </label>
                 <input type="date" id="issued_at" name="issued_at" value="<?= e($document['issued_at'] ?? date('Y-m-d')) ?>"
                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:border-brand-600 outline-none">
             </div>
 
             <div>
-                <label for="location" class="block text-sm font-medium text-slate-700 mb-1">Lieu / Ville</label>
-                <input type="text" id="location" name="location" value="<?= e($payload['location'] ?? ($defaultProfile['city'] ?? '')) ?>"
-                       placeholder="ex. Cotonou"
-                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-            </div>
-
-            <div>
-                <label for="recipient_name" class="block text-sm font-medium text-slate-700 mb-1">
-                    <?= $isMeeting ? 'Organisation ou instance' : 'Nom du destinataire' ?>
+                <label for="location" class="block text-sm font-medium text-slate-700 mb-1">
+                    <?= $isMeeting ? 'Lieu de la réunion' : 'Lieu / Ville' ?>
                 </label>
-                <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>"
-                       placeholder="<?= $isMeeting ? 'ex. Conseil d\'administration' : 'ex. Direction des ressources humaines' ?>"
-                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-            </div>
-
-            <div>
-                <label for="recipient_role" class="block text-sm font-medium text-slate-700 mb-1">Service ou fonction</label>
-                <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
-                       placeholder="ex. Responsable recrutement"
-                       class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
-            </div>
-
-            <div>
-                <label for="recipient_address" class="block text-sm font-medium text-slate-700 mb-1">Adresse destinataire</label>
-                <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
-                       placeholder="Optionnel"
+                <input type="text" id="location" name="location" value="<?= e($payload['location'] ?? ($defaultProfile['city'] ?? '')) ?>"
+                       placeholder="<?= $isMeeting ? 'ex. Salle de conférence ou En ligne' : 'ex. Cotonou' ?>"
                        class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
             </div>
 
             <?php if ($isMeeting): ?>
+                <div>
+                    <label for="recipient_name" class="block text-sm font-medium text-slate-700 mb-1">Instance ou organisation *</label>
+                    <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>" required
+                           placeholder="ex. Assemblée générale / Bureau exécutif"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+
+                <div>
+                    <label for="recipient_role" class="block text-sm font-medium text-slate-700 mb-1">Président ou animateur</label>
+                    <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
+                           placeholder="ex. Awa Koné (Présidente)"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+
+                <div>
+                    <label for="recipient_address" class="block text-sm font-medium text-slate-700 mb-1">Secrétaire / Rapporteur</label>
+                    <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
+                           placeholder="ex. Marc D."
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+
                 <div class="sm:col-span-2 lg:col-span-4">
-                    <label for="participants" class="block text-sm font-medium text-slate-700 mb-1">Participants présents</label>
-                    <input type="text" id="participants" name="participants" value="<?= e($payload['participants'] ?? '') ?>"
+                    <label for="participants" class="block text-sm font-medium text-slate-700 mb-1">Participants présents *</label>
+                    <input type="text" id="participants" name="participants" value="<?= e($payload['participants'] ?? '') ?>" required
                            placeholder="ex. Awa Koné (Présidente), Marc D. (Secrétaire), Youssef B. (Trésorier)"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+            <?php else: ?>
+                <div>
+                    <label for="recipient_name" class="block text-sm font-medium text-slate-700 mb-1">Destinataire (entreprise ou personne) *</label>
+                    <input type="text" id="recipient_name" name="recipient_name" value="<?= e($payload['recipient_name'] ?? '') ?>" required
+                           placeholder="ex. DigiRoys SARL ou M. Kouassi Mensah"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+
+                <div>
+                    <label for="recipient_role" class="block text-sm font-medium text-slate-700 mb-1">Service ou fonction (optionnel)</label>
+                    <input type="text" id="recipient_role" name="recipient_role" value="<?= e($payload['recipient_role'] ?? '') ?>"
+                           placeholder="ex. Direction des ressources humaines"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
+                </div>
+
+                <div>
+                    <label for="recipient_address" class="block text-sm font-medium text-slate-700 mb-1">Adresse du destinataire (optionnel)</label>
+                    <input type="text" id="recipient_address" name="recipient_address" value="<?= e($payload['recipient_address'] ?? '') ?>"
+                           placeholder="ex. Cotonou, Quartier Haie Vive"
                            class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 outline-none">
                 </div>
             <?php endif; ?>

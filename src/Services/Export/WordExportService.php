@@ -77,21 +77,22 @@ final class WordExportService
         $ref = !empty($document['reference']) ? (string) $document['reference'] : 'BROUILLON';
         $section->addText(mb_strtoupper($docType->shortLabel()) . ' (' . $ref . ')', ['bold' => true, 'size' => 16, 'color' => $primaryHex]);
 
-        // Destinataire
+        // Destinataire ou Instance (selon type de document)
+        $isMeetingDoc = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
         $recipientName = trim((string) ($payload['recipient_name'] ?? ($client['name'] ?? '')));
         $recipientRole = trim((string) ($payload['recipient_role'] ?? ''));
         $recipientAddress = trim((string) ($payload['recipient_address'] ?? ($client['address'] ?? '')));
         if ($recipientName !== '' || $recipientRole !== '' || $recipientAddress !== '') {
             $section->addTextBreak(1);
-            $section->addText('Destinataire :', ['bold' => true, 'size' => 10, 'color' => '475569']);
+            $section->addText($isMeetingDoc ? 'Instance / Organisation :' : 'Destinataire :', ['bold' => true, 'size' => 10, 'color' => '475569']);
             if ($recipientName !== '') {
                 $section->addText($recipientName, ['bold' => true, 'size' => 11]);
             }
             if ($recipientRole !== '') {
-                $section->addText($recipientRole, ['size' => 10, 'color' => '475569']);
+                $section->addText(($isMeetingDoc ? 'Président / Animateur : ' : '') . $recipientRole, ['size' => 10, 'color' => '475569']);
             }
             if ($recipientAddress !== '') {
-                $section->addText($recipientAddress, ['size' => 10, 'color' => '475569']);
+                $section->addText(($isMeetingDoc ? 'Secrétaire / Rapporteur : ' : '') . $recipientAddress, ['size' => 10, 'color' => '475569']);
             }
         }
 

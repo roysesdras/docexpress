@@ -77,12 +77,19 @@ $dateDisplay = $formatDate($document['issued_at'] ?? null);
         <?= $location !== '' ? e($location) . ', le ' : 'Le ' ?><strong><?= e($dateDisplay) ?></strong>
     </div>
 
+    <?php $isMeetingDoc = in_array((string) ($document['doc_type'] ?? ''), ['minutes_pv', 'meeting_report'], true); ?>
     <?php if ($recipientName !== '' || $recipientRole !== '' || $recipientAddress !== ''): ?>
         <div class="recipient-box">
-            <div class="muted" style="text-transform:uppercase; font-size:7.5pt; font-weight:bold; margin-bottom:3px;">Destinataire</div>
+            <div class="muted" style="text-transform:uppercase; font-size:7.5pt; font-weight:bold; margin-bottom:3px;">
+                <?= $isMeetingDoc ? 'Instance / Organisation' : 'Destinataire' ?>
+            </div>
             <?php if ($recipientName !== ''): ?><div style="font-weight:bold; color:#0f172a;"><?= e($recipientName) ?></div><?php endif; ?>
-            <?php if ($recipientRole !== ''): ?><div class="muted"><?= e($recipientRole) ?></div><?php endif; ?>
-            <?php if ($recipientAddress !== ''): ?><div class="muted"><?= nl2br(e($recipientAddress)) ?></div><?php endif; ?>
+            <?php if ($recipientRole !== ''): ?>
+                <div class="muted"><?= $isMeetingDoc ? 'Président / Animateur : ' : '' ?><?= e($recipientRole) ?></div>
+            <?php endif; ?>
+            <?php if ($recipientAddress !== ''): ?>
+                <div class="muted"><?= $isMeetingDoc ? 'Secrétaire / Rapporteur : ' : '' ?><?= nl2br(e($recipientAddress)) ?></div>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 
