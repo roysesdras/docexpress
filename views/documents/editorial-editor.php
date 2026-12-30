@@ -103,11 +103,26 @@ $isMeeting = in_array($docType->type(), ['minutes_pv', 'meeting_report'], true);
                 <h3 class="text-base font-semibold text-slate-900">Points clés et rédaction</h3>
                 <p class="text-xs text-slate-500">Indiquez les informations principales, puis générez une première version éditable.</p>
             </div>
-            <div class="flex items-center gap-2">
-                <select id="tone" name="tone" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 outline-none">
-                    <?php $tone = (string) ($payload['tone'] ?? 'Formel et professionnel'); ?>
-                    <?php foreach (['Formel et professionnel', 'Direct et concis', 'Commercial et convaincant', 'Institutionnel'] as $t): ?>
-                        <option value="<?= e($t) ?>" <?= $tone === $t ? 'selected' : '' ?>><?= e($t) ?></option>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php
+                $defaultTone = match ($docType->type()) {
+                    'service_offer' => 'Commercial et convaincant',
+                    'meeting_report' => 'Direct et concis',
+                    'minutes_pv', 'admin_letter' => 'Institutionnel',
+                    default => 'Formel et professionnel',
+                };
+                $tone = (string) ($payload['tone'] ?? $defaultTone);
+                $toneOptions = [
+                    'Formel et professionnel' => 'Formel et professionnel (lettres et demandes)',
+                    'Direct et concis' => 'Direct et concis (comptes rendus)',
+                    'Commercial et convaincant' => 'Commercial et convaincant (offres de services)',
+                    'Institutionnel' => 'Institutionnel (PV et lettres administratives)',
+                ];
+                ?>
+                <label for="tone" class="text-xs font-medium text-slate-600">Ton :</label>
+                <select id="tone" name="tone" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-brand-600">
+                    <?php foreach ($toneOptions as $val => $label): ?>
+                        <option value="<?= e($val) ?>" <?= $tone === $val ? 'selected' : '' ?>><?= e($label) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <button type="button" id="btn-ai-draft"
